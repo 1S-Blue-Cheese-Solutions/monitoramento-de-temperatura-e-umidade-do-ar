@@ -987,7 +987,13 @@ footer {
 /* Títulos da página e dos pop-ups */
 .locais h1,
 .locais h2,
-.locais h3,
+.locais h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+}
+
+/* depois da regra acima: o pop-up que fica dentro de .locais continua em Arial */
 .popup h2 {
   margin: 0;
   font-family: Arial, Helvetica, sans-serif;

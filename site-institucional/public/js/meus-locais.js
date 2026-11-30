@@ -31,6 +31,11 @@ function formatarCnpj(cnpj) {
 }
 
 function startMeusLocais() {
+  // sem login não busca (evita o 400 no console) e o exemplo do HTML continua na tela
+  if (!sessionStorage.FK_CLIENTE) {
+    return;
+  }
+
   fetch(`/locais/listar/${sessionStorage.FK_CLIENTE}?idEmpresa=${sessionStorage.FK_EMPRESA}`)
     .then(function (resposta) {
       if (!resposta.ok) {
@@ -39,8 +44,11 @@ function startMeusLocais() {
       return resposta.json();
     })
     .then(function (dados) {
-      locais = dados;
-      mostrarLocais();
+      // só troca o exemplo quando a API devolver pelo menos uma linha
+      if (dados.length > 0) {
+        locais = dados;
+        mostrarLocais();
+      }
     })
     .catch(function (erro) {
       console.log(`#ERRO: ${erro}`);
@@ -63,43 +71,47 @@ function mostrarLocais() {
   div_locais.innerHTML = [...cards].map(function ([id, ambientes]) {
     let l = buscarLocal(id);
 
-    // empresa sem endereço (ex.: a criada no cadastro): mostra o botão para cadastrar
-    if (!l.idEndereco) {
-      return `
+    // CNPJ fica embaixo do nome da empresa; o "+ Novo endereço" cadastra o endereço
+    let cabecalho = `
       <div class="empresa-header">
-        <div><h2>${l.nomeFantasia}</h2></div>
-        <div><button class="btn-link" onclick="abrirEditarEmpresa(${id})">Editar empresa</button></div>
+        <div>
+          <h2>${l.nomeFantasia}</h2>
+          <p>CNPJ ${formatarCnpj(l.cnpj)}</p>
+        </div>
+        <div>
+          <button class="btn-link" onclick="abrirEditarEmpresa(${id})">Editar empresa</button>
+          <button class="btn-branco" onclick="abrirNovoEndereco(${id})">+ Novo endereço</button>
+        </div>
       </div>
+    `;
+
+    // empresa sem endereço (ex.: a criada no cadastro)
+    if (!l.idEndereco) {
+      return `${cabecalho}
       <div class="enderecos">
         <div class="endereco-card">
           <div class="endereco-header">
             <div>
               <h3>Nenhum endereço cadastrado</h3>
-              <p>CNPJ ${formatarCnpj(l.cnpj)}</p>
             </div>
-            <button class="btn-link" onclick="abrirNovoEndereco(${id})">Cadastrar endereço</button>
           </div>
         </div>
       </div>
     `;
     }
 
-    return `
-      <div class="empresa-header">
-        <div><h2>${l.nomeFantasia}</h2></div>
-        <div><button class="btn-link" onclick="abrirEditarEmpresa(${id})">Editar empresa</button></div>
-      </div>
+    return `${cabecalho}
       <div class="enderecos">
         <div class="endereco-card">
           <div class="endereco-header">
             <div>
               <h3>${l.logradouro}, ${l.numero}</h3>
-              <p>CNPJ ${formatarCnpj(l.cnpj)}</p>
               <p>${l.cidade} - ${l.estado}</p>
             </div>
             <button class="btn-link" onclick="abrirEditarEndereco(${id})">Editar</button>
           </div>
           ${ambientes.join('') ||'<p class="vazio">Nenhum ambiente cadastrado.</p>'}
+          <button class="btn-tracejado" onclick="abrirAmbientes('', ${id})">+ Adicionar ambiente</button>
         </div>
       </div>
     `;
@@ -112,17 +124,21 @@ function buscarLocal(idEmpresa) {
   });
 }
 
-function abrirEditarEmpresa(idEmpresa) {
-  localEditando = buscarLocal(idEmpresa);
+// exemplo: dados do card de exemplo (vem só do HTML, sem idEmpresa, e não salva no banco)
+function abrirEditarEmpresa(idEmpresa, exemplo) {
+  localEditando = exemplo || buscarLocal(idEmpresa);
   input_nome_editar.value = localEditando.nomeFantasia;
-  input_cnpj_editar.value = localEditando.cnpj;
+  // mantém só os números (no banco o CNPJ pode estar com máscara)
+  input_cnpj_editar.value = localEditando.cnpj.replace(/\D/g, '');
   popup_editar_empresa.style.display = 'flex';
 }
 
-// Empresa que já existe mas ainda não tem endereço
-function abrirNovoEndereco(idEmpresa) {
+// Novo endereço de uma empresa que já existe
+function abrirNovoEndereco(idEmpresa, exemplo) {
   empresaNova = null;
-  localEditando = buscarLocal(idEmpresa);
+  // guarda só a empresa: assim o "Próximo" cadastra e nunca edita o endereço que já existe
+  let local = exemplo || buscarLocal(idEmpresa);
+  localEditando = { idEmpresa: local.idEmpresa, nomeFantasia: local.nomeFantasia };
   titulo_endereco.innerHTML = 'Novo endereço';
   div_msg_endereco.innerHTML = '';
   div_empresa_endereco.innerHTML = localEditando.nomeFantasia;
@@ -132,19 +148,28 @@ function abrirNovoEndereco(idEmpresa) {
   popup_novo_endereco.style.display = 'flex';
 }
 
-function abrirEditarEndereco(idEmpresa) {
+function abrirEditarEndereco(idEmpresa, exemplo) {
   empresaNova = null;
-  localEditando = buscarLocal(idEmpresa);
+  localEditando = exemplo || buscarLocal(idEmpresa);
   titulo_endereco.innerHTML = 'Editar endereço';
   div_msg_endereco.innerHTML = '';
   div_empresa_endereco.innerHTML = localEditando.nomeFantasia;
   camposEndereco.forEach(function (campo) {
-    window[`input_${campo}`].value = localEditando[campo];
+    // o exemplo não tem CEP nem bairro
+    window[`input_${campo}`].value = localEditando[campo] || '';
   });
   popup_novo_endereco.style.display = 'flex';
 }
 
-function abrirAmbientes(endereco) {
+// idEmpresa vem do botão "+ Adicionar ambiente" do card (0 = card de exemplo, não salva)
+function abrirAmbientes(endereco, idEmpresa) {
+  if (idEmpresa != undefined) {
+    localEditando = buscarLocal(idEmpresa) || {};
+    if (localEditando.idEndereco) {
+      endereco = `${localEditando.logradouro}, ${localEditando.numero} · ${localEditando.cidade} - ${localEditando.estado}`;
+    }
+  }
+
   ['nome_principal', 'nome_auxiliar', 'descricao', 'temp_min', 'temp_max', 'umid_min', 'umid_max'].forEach(function (campo) {
     window[`input_${campo}`].value = '';
   });
@@ -225,6 +250,10 @@ function salvarEditarEmpresa() {
     div_msg_editar.innerHTML = 'Preencha o nome fantasia';
   } else if (!/^\d{14}$/.test(cnpj)) {
     div_msg_editar.innerHTML = 'O CNPJ deve ter 14 números';
+  } else if (!localEditando.idEmpresa) {
+    // card de exemplo: só fecha, não salva no banco
+    div_msg_editar.innerHTML = '';
+    fecharPopups();
   } else {
     enviar(`/locais/editarEmpresa/${localEditando.idEmpresa}`, 'PUT', { nomeFantasia: nome, cnpj: cnpj })
       .then(function () {
@@ -253,6 +282,10 @@ function proximo() {
   } else if (empresaNova) {
     endereco.estado = endereco.estado.toUpperCase();
     cadastrarEmpresaComEndereco(endereco);
+  } else if (!localEditando.idEmpresa) {
+    // card de exemplo: só fecha, não salva no banco
+    div_msg_endereco.innerHTML = '';
+    fecharPopups();
   } else if (!localEditando.idEndereco) {
     endereco.estado = endereco.estado.toUpperCase();
     cadastrarEnderecoDaEmpresa(endereco);
@@ -311,6 +344,10 @@ function salvarAmbiente() {
     div_msg_ambientes.innerHTML = 'A temperatura mínima deve ser menor que a máxima';
   } else if (ambiente.umidadeMin >= ambiente.umidadeMax) {
     div_msg_ambientes.innerHTML = 'A umidade mínima deve ser menor que a máxima';
+  } else if (!localEditando.idEndereco) {
+    // card de exemplo: só fecha, não salva no banco
+    div_msg_ambientes.innerHTML = '';
+    fecharPopups();
   } else {
     enviar(`/locais/cadastrarAmbiente/${localEditando.idEndereco}`, 'POST', ambiente)
       .then(function () {
