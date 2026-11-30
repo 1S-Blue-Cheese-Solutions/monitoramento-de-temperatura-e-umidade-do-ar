@@ -22,6 +22,36 @@ function kpi2(fkSensorAmbiente, fkAmbienteProcesso) {
     return database.executar(instrucaoSql);
 }
 
+function kpi3(fkSensorAmbiente, fkAmbienteProcesso) {
+    var instrucaoSql = `
+    select
+    round(
+        (
+            sum(
+                case
+                    when l.sensorTemperatura between a.temperaturaMin and a.temperaturaMax
+                    then 1
+                    else 0
+                end
+            )
+            + sum(
+                case
+                    when l.sensorUmidade between a.umidadeMin and a.umidadeMax
+                    then 1
+                    else 0
+                end
+            )
+        ) * 100.0 / (count(*) * 2), 1
+    ) as 'Tempo na Faixa Ideal (%)'
+from leituraSensor as l
+    join ambienteProcesso as a
+        on l.fkAmbienteProcesso = a.idAmbienteProcesso
+        where l.fkAmbienteProcesso = ${fkAmbienteProcesso}
+        and l.fkSensorAmbiente = ${fkSensorAmbiente};`
+
+    return database.executar(instrucaoSql);
+}
+
 function kpi4(fkSensorAmbiente, fkAmbienteProcesso) {
     var instrucaoSql = `
     select
@@ -42,7 +72,7 @@ sum(
 from leituraSensor as l
 	join ambienteProcesso as a
 		on l.fkAmbienteProcesso = a.idAmbienteProcesso
-		where l.fkAmbienteProcesso = ${fkAmbienteProcesso} and l.fkSensorAmbiente = ${fkAmbienteProcesso}
+		where l.fkAmbienteProcesso = ${fkAmbienteProcesso} and l.fkSensorAmbiente = ${fkSensorAmbiente}
 		and date(l.dataHora) >= curdate() - interval 1 day;
     `
 }
@@ -50,5 +80,6 @@ from leituraSensor as l
 module.exports = {
     kpi1,
     kpi2,
+    kpi3,
     kpi4
 }
