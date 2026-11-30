@@ -1,41 +1,16 @@
-// Dias que têm leitura - uma leitura por hora, 24 por dia (o último dia vai até as 20:00)
-let dias = ['2026-10-11', '2026-10-12', '2026-10-13'];
-
-// Leituras por hora (dia + hora) - uma linha para cada dia
-let datasHoras = [
-  '11/10 00:00', '11/10 01:00', '11/10 02:00', '11/10 03:00', '11/10 04:00', '11/10 05:00', '11/10 06:00', '11/10 07:00', '11/10 08:00', '11/10 09:00', '11/10 10:00', '11/10 11:00', '11/10 12:00', '11/10 13:00', '11/10 14:00', '11/10 15:00', '11/10 16:00', '11/10 17:00', '11/10 18:00', '11/10 19:00', '11/10 20:00', '11/10 21:00', '11/10 22:00', '11/10 23:00',
-  '12/10 00:00', '12/10 01:00', '12/10 02:00', '12/10 03:00', '12/10 04:00', '12/10 05:00', '12/10 06:00', '12/10 07:00', '12/10 08:00', '12/10 09:00', '12/10 10:00', '12/10 11:00', '12/10 12:00', '12/10 13:00', '12/10 14:00', '12/10 15:00', '12/10 16:00', '12/10 17:00', '12/10 18:00', '12/10 19:00', '12/10 20:00', '12/10 21:00', '12/10 22:00', '12/10 23:00',
-  '13/10 00:00', '13/10 01:00', '13/10 02:00', '13/10 03:00', '13/10 04:00', '13/10 05:00', '13/10 06:00', '13/10 07:00', '13/10 08:00', '13/10 09:00', '13/10 10:00', '13/10 11:00', '13/10 12:00', '13/10 13:00', '13/10 14:00', '13/10 15:00', '13/10 16:00', '13/10 17:00', '13/10 18:00', '13/10 19:00', '13/10 20:00'
-];
-// Só a hora das últimas 24 leituras - usada nos períodos de 24, 12 e 6 h
-let horarios = ['21:00', '22:00', '23:00', '00:00', '01:00', '02:00', '03:00', '04:00', '05:00', '06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
-let temperaturas = [
-  9.8, 9.7, 9.5, 9.4, 9.2, 9.1, 9.0, 9.1, 9.3, 9.6, 9.9, 10.2, 10.5, 10.8, 11.0, 11.2, 11.1, 10.9, 10.7, 10.5, 10.3, 10.2, 10.0, 9.9,
-  9.8, 9.6, 9.5, 9.3, 9.2, 9.1, 9.3, 9.5, 9.8, 10.1, 10.4, 10.8, 11.2, 11.7, 12.3, 12.1, 11.6, 11.2, 10.9, 10.7, 10.6, 10.7, 3.9, 11.3,
-  11.6, 11.4, 11.1, 10.9, 10.6, 10.3, 10.1, 9.8, 9.6, 9.4, 9.5, 9.1, 14.0, 9.2, 9.4, 9.8, 10.1, 11.0, 2.0, 9.6, 8.9
-];
-let umidades = [
-  94.2, 94.4, 94.6, 94.8, 95.0, 95.1, 95.2, 95.1, 94.9, 94.6, 94.3, 94.0, 93.7, 93.4, 93.1, 92.9, 93.0, 93.2, 93.5, 93.7, 93.9, 94.0, 94.2, 94.3,
-  94.4, 94.6, 94.8, 95.0, 95.1, 95.2, 95.0, 94.8, 94.5, 94.2, 93.8, 93.3, 92.6, 91.4, 89.6, 90.3, 91.5, 92.2, 92.7, 93.0, 93.1, 99.0, 97.6, 96.0,
-  95.1, 94.7, 95.0, 95.1, 95.1, 95.0, 95.0, 94.9, 94.9, 95.0, 95.0, 94.7, 94.4, 94.3, 94.3, 94.1, 88.2, 87.1, 88.0, 90.8, 92.7
-];
-
-// Faixa ideal da fase
-let temperaturaMaxima = 12;
-let temperaturaMinima = 8;
-let umidadeMaxima = 98;
-let umidadeMinima = 90;
-
-// Os gráficos começam nas últimas 12 h
-// Temperatura - 8 a 12
+// Os gráficos começam vazios: os dados e a faixa ideal vêm da API (rota /especifica/grafico)
+// datasets: 0 = mínimo da faixa, 1 = máximo da faixa (sombreado), 2 = leituras por hora
+// spanGaps: hora sem leitura não tem ponto, a linha só liga as leituras vizinhas
+// suggestedMin/Max: escala de sempre, mas abre se uma leitura passar dela
+// Temperatura
 let chartTemperatura = new Chart(graficoTemperatura, {
   type: 'line',
   data: {
-    labels: horarios.slice(-12),
+    labels: [],
     datasets: [
-      { data: Array(12).fill(temperaturaMinima), borderWidth: 0, pointRadius: 0 },
-      { data: Array(12).fill(temperaturaMaxima), borderWidth: 0, pointRadius: 0, fill: '-1', backgroundColor: 'rgba(46, 139, 92, 0.1)' },
-      { data: temperaturas.slice(-12), borderColor: '#173f73', tension: 0.3 }
+      { data: [], borderWidth: 0, pointRadius: 0 },
+      { data: [], borderWidth: 0, pointRadius: 0, fill: '-1', backgroundColor: 'rgba(46, 139, 92, 0.1)' },
+      { data: [], borderColor: '#173f73', tension: 0.3, spanGaps: true }
     ]
   },
   options: {
@@ -44,19 +19,19 @@ let chartTemperatura = new Chart(graficoTemperatura, {
       legend: { display: false },
       tooltip: { callbacks: { label: (item) => `${item.formattedValue} °C` } }
     },
-    scales: { y: { min: 0, max: 16, ticks: { callback: (valor) => `${valor} °C` } } }
+    scales: { y: { suggestedMin: 0, suggestedMax: 16, ticks: { callback: (valor) => `${valor} °C` } } }
   }
 });
 
-// Umidade - 90 a 98
+// Umidade
 let chartUmidade = new Chart(graficoUmidade, {
   type: 'line',
   data: {
-    labels: horarios.slice(-12),
+    labels: [],
     datasets: [
-      { data: Array(12).fill(umidadeMinima), borderWidth: 0, pointRadius: 0 },
-      { data: Array(12).fill(umidadeMaxima), borderWidth: 0, pointRadius: 0, fill: '-1', backgroundColor: 'rgba(46, 139, 92, 0.1)' },
-      { data: umidades.slice(-12), borderColor: '#209598', tension: 0.3 }
+      { data: [], borderWidth: 0, pointRadius: 0 },
+      { data: [], borderWidth: 0, pointRadius: 0, fill: '-1', backgroundColor: 'rgba(46, 139, 92, 0.1)' },
+      { data: [], borderColor: '#209598', tension: 0.3, spanGaps: true }
     ]
   },
   options: {
@@ -65,7 +40,7 @@ let chartUmidade = new Chart(graficoUmidade, {
       legend: { display: false },
       tooltip: { callbacks: { label: (item) => `${item.formattedValue}%` } }
     },
-    scales: { y: { min: 80, max: 100, ticks: { callback: (valor) => `${valor}%` } } }
+    scales: { y: { suggestedMin: 80, suggestedMax: 100, ticks: { callback: (valor) => `${valor}%` } } }
   }
 });
 
@@ -138,6 +113,64 @@ function horaNaPosicao(rotulos, posicao) {
   return partes.length > 0 ? partes[0] + ' ' + texto : texto;
 }
 
+// As rotas por hora (kpi5/kpi6 e grafico) não devolvem as horas sem leitura.
+// Monta uma posição por hora, da primeira à última leitura; hora sem leitura fica null.
+// campo: 'Temperatura' ou 'Umidade'. comDia: rótulo "12/10 15:00" (período personalizado)
+function posicionarHoras(resposta, campo, comDia) {
+  let rotulos = [];
+  let valores = [];
+  if (resposta.length == 0) {
+    return { rotulos: rotulos, valores: valores };
+  }
+
+  let umaHora = 60 * 60 * 1000;
+  // "2026-11-30 09:00" -> data local
+  let paraData = function (dataHora) {
+    return new Date(dataHora.replace(' ', 'T') + ':00');
+  };
+  let inicio = paraData(resposta[0].DataHora);
+  let fim = paraData(resposta[resposta.length - 1].DataHora);
+  let total = Math.round((fim - inicio) / umaHora) + 1;
+
+  for (let i = 0; i < total; i++) {
+    let d = new Date(inicio.getTime() + i * umaHora);
+    let hora = String(d.getHours()).padStart(2, '0') + ':00';
+    if (comDia) {
+      hora = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + hora;
+    }
+    rotulos.push(hora);
+    valores.push(null);
+  }
+
+  // encaixa cada leitura na posição da sua hora
+  for (let i = 0; i < resposta.length; i++) {
+    let posicao = Math.round((paraData(resposta[i].DataHora) - inicio) / umaHora);
+    valores[posicao] = Number(resposta[i][campo]);
+  }
+
+  return { rotulos: rotulos, valores: valores };
+}
+
+// Igual ao posicionarHoras, mas preenche as horas sem leitura com a reta entre a
+// leitura anterior e a próxima. Usado nos desvios, que contam 1 posição = 1 hora.
+function completarHoras(resposta, campo, comDia) {
+  let periodo = posicionarHoras(resposta, campo, comDia);
+  let valores = periodo.valores;
+
+  let anterior = 0;
+  for (let i = 1; i < valores.length; i++) {
+    if (valores[i] != null) {
+      for (let j = anterior + 1; j < i; j++) {
+        let valor = valores[anterior] + (valores[i] - valores[anterior]) * (j - anterior) / (i - anterior);
+        valores[j] = Math.round(valor * 10) / 10;
+      }
+      anterior = i;
+    }
+  }
+
+  return periodo;
+}
+
 // 100 minutos -> "1 h 40 min" (número grande e a unidade pequena)
 function valorDuracao(minutos) {
   let horas = Math.floor(minutos / 60);
@@ -203,9 +236,264 @@ function montarKpiDesvio(nome, valores, rotulos, minimo, maximo, limite) {
   `;
 }
 
-function atualizarDesvios(rotulos, temperaturasPeriodo, umidadesPeriodo) {
-  montarKpiDesvio('temperatura', temperaturasPeriodo, rotulos, temperaturaMinima, temperaturaMaxima, 'Ideal ' + temperaturaMinima + ' a ' + temperaturaMaxima + ' °C');
-  montarKpiDesvio('umidade', umidadesPeriodo, rotulos, umidadeMinima, umidadeMaxima, 'Ideal ' + umidadeMinima + ' a ' + umidadeMaxima + '%');
+// Card de desvio sem dados (período sem leituras ou erro na busca)
+function limparKpiDesvio(nome, mensagem) {
+  document.getElementById('span_valor_' + nome).innerHTML = '--';
+  document.getElementById('span_info_' + nome).innerHTML = mensagem;
+  document.getElementById('div_selos_' + nome).innerHTML = '';
+  document.getElementById('div_linha_' + nome).innerHTML = '';
+  document.getElementById('div_horas_' + nome).innerHTML = '';
+}
+
+// ===== Busca na API =====
+
+// Conta as buscas para ignorar respostas antigas quando o filtro muda rápido
+let buscaDashboard = 0;
+
+// Busca uma rota da dashboard específica.
+// Resolve com a lista (vazia no 204) ou com null se o filtro já mudou (resposta antiga).
+function buscarDados(rota, busca) {
+  return fetch(rota).then(function (resposta) {
+    if (busca != buscaDashboard) {
+      return null;                         // o filtro mudou, essa resposta não vale mais
+    }
+    if (resposta.status == 204) {
+      return [];
+    }
+    if (!resposta.ok) {
+      throw new Error('Erro ao buscar ' + rota);
+    }
+    return resposta.json().then(function (dados) {
+      return busca == buscaDashboard ? dados : null;
+    });
+  });
+}
+
+// Busca um desvio na API e monta o card
+// nome: 'temperatura' ou 'umidade'. campo: coluna da resposta ('Temperatura' ou 'Umidade')
+function carregarDesvio(nome, campo, rota, unidade, comDia, busca) {
+  buscarDados(rota, busca)
+    .then(function (dados) {
+      if (dados == null) {
+        return;
+      }
+      if (dados.length == 0) {
+        limparKpiDesvio(nome, 'Sem leituras no período');
+        return;
+      }
+      // a API não manda as horas sem leitura: completa antes de montar o card
+      let periodo = completarHoras(dados, campo, comDia);
+      let minimo = Number(dados[0].Minimo);
+      let maximo = Number(dados[0].Maximo);
+
+      montarKpiDesvio(nome, periodo.valores, periodo.rotulos, minimo, maximo, 'Ideal ' + minimo + ' a ' + maximo + unidade);
+    })
+    .catch(function (erro) {
+      console.log(erro);
+      if (busca == buscaDashboard) {
+        limparKpiDesvio(nome, 'Erro ao carregar os dados');
+      }
+    });
+}
+
+// Busca as médias por hora e monta os dois gráficos
+function carregarGraficos(rota, comDia, busca) {
+  buscarDados(rota, busca)
+    .then(function (dados) {
+      if (dados == null) {
+        return;
+      }
+      atualizarGraficos(dados, comDia);
+    })
+    .catch(function (erro) {
+      console.log(erro);
+      if (busca == buscaDashboard) {
+        atualizarGraficos([], comDia);
+      }
+    });
+}
+
+// Busca as leituras fora da faixa e monta a lista de alertas recentes
+function carregarAlertas(rota, comDia, busca) {
+  buscarDados(rota, busca)
+    .then(function (dados) {
+      if (dados == null) {
+        return;
+      }
+      atualizarAlertas(dados, comDia);
+    })
+    .catch(function (erro) {
+      console.log(erro);
+      if (busca == buscaDashboard) {
+        limparAlertas('Erro ao carregar os alertas.');
+      }
+    });
+}
+
+// Desvios (kpi5/kpi6), gráficos e alertas da câmara, sensor e período escolhidos
+function carregarDashboard() {
+  let periodo = select_periodo.value;
+  let comDia = false;
+
+  if (periodo == 'Personalizado') {
+    // sem as duas datas ou com o intervalo invertido, não busca
+    if (input_inicio.value == '' || input_fim.value == '' || input_inicio.value > input_fim.value) {
+      return;
+    }
+    periodo = input_inicio.value + '/' + input_fim.value;
+    comDia = true;                         // vários dias: rótulo "12/10 15:00"
+  }
+
+  buscaDashboard++;
+  let busca = buscaDashboard;
+
+  // sem câmara ou sensor escolhido (sem login, filtros carregando ou câmara sem sensor)
+  if (select_camara.value == '' || select_sensor.value == '') {
+    limparCardAtual('temperatura', 'Selecione uma câmara com sensor');
+    limparCardAtual('umidade', 'Selecione uma câmara com sensor');
+    limparQuantidadeAlertas('');
+    mostrarUltimaLeitura('--', false);
+    limparKpiDesvio('temperatura', 'Selecione uma câmara com sensor');
+    limparKpiDesvio('umidade', 'Selecione uma câmara com sensor');
+    atualizarGraficos([], comDia);
+    limparAlertas('Selecione uma câmara com sensor.');
+    return;
+  }
+
+  let ids = select_sensor.value + '/' + select_camara.value;
+  let filtro = ids + '/' + periodo;
+  let camara = camarasDoBanco[select_camara.value];
+
+  // cards do topo: valor atual e alertas desde ontem não dependem do período
+  carregarCardAtual('temperatura', 'Temperatura', '/especifica/kpi1/' + ids, ' °C', camara.temperaturaMin, camara.temperaturaMax, busca);
+  carregarCardAtual('umidade', 'Umidade', '/especifica/kpi2/' + ids, '%', camara.umidadeMin, camara.umidadeMax, busca);
+  carregarQuantidadeAlertas('/especifica/kpi4/' + ids, busca);
+  carregarUltimaLeitura('/especifica/ultimaLeitura/' + ids, busca);
+
+  carregarDesvio('temperatura', 'Temperatura', '/especifica/kpi5/' + filtro, ' °C', comDia, busca);
+  carregarDesvio('umidade', 'Umidade', '/especifica/kpi6/' + filtro, '%', comDia, busca);
+  carregarGraficos('/especifica/grafico/' + filtro, comDia, busca);
+  carregarAlertas('/especifica/alertas/' + filtro, comDia, busca);
+}
+
+
+
+// ===== Cards do topo (KPI 1, 2 e 4) e última leitura =====
+
+// Selo do card atual: dentro, acima ou abaixo da faixa ideal da câmara
+function mostrarSeloFaixa(id, valor, minimo, maximo) {
+  let selo = document.getElementById(id);
+
+  if (valor > maximo) {
+    selo.className = 'dashboard-badge dashboard-bad';
+    selo.innerHTML = '↑ Acima da faixa';
+  } else if (valor < minimo) {
+    selo.className = 'dashboard-badge dashboard-bad';
+    selo.innerHTML = '↓ Abaixo da faixa';
+  } else {
+    selo.className = 'dashboard-badge dashboard-ok';
+    selo.innerHTML = '✓ Dentro da faixa';
+  }
+}
+
+// Card atual sem dados (sem câmara, sem leituras ou erro na busca)
+function limparCardAtual(nome, mensagem) {
+  document.getElementById('span_valor_' + nome + '_atual').innerHTML = '--';
+  document.getElementById('span_info_' + nome + '_atual').innerHTML = mensagem;
+  document.getElementById('span_selo_' + nome + '_atual').className = 'dashboard-badge';
+  document.getElementById('span_selo_' + nome + '_atual').innerHTML = '';
+}
+
+// KPI 1 e KPI 2 - temperatura e umidade atual (última leitura do sensor)
+// nome: 'temperatura' ou 'umidade'. campo: coluna da resposta. minimo/maximo: faixa da câmara
+function carregarCardAtual(nome, campo, rota, unidade, minimo, maximo, busca) {
+  buscarDados(rota, busca)
+    .then(function (dados) {
+      if (dados == null) {
+        return;
+      }
+      if (dados.length == 0) {
+        limparCardAtual(nome, 'Sem leituras');
+        return;
+      }
+      let valor = Number(dados[0][campo]);
+
+      document.getElementById('span_valor_' + nome + '_atual').innerHTML = valor.toFixed(1).replace('.', ',') + `<span class="card-unit">${unidade.trim()}</span>`;
+      document.getElementById('span_info_' + nome + '_atual').innerHTML = 'Ideal ' + minimo + ' a ' + maximo + unidade;
+      mostrarSeloFaixa('span_selo_' + nome + '_atual', valor, minimo, maximo);
+    })
+    .catch(function (erro) {
+      console.log(erro);
+      if (busca == buscaDashboard) {
+        limparCardAtual(nome, 'Erro ao carregar os dados');
+      }
+    });
+}
+
+// Card de quantidade de alertas sem dados
+function limparQuantidadeAlertas(mensagem) {
+  document.getElementById('span_valor_alertas').innerHTML = '--';
+  document.getElementById('span_info_alertas').innerHTML = mensagem;
+  document.getElementById('span_selo_alertas').className = 'dashboard-badge';
+  document.getElementById('span_selo_alertas').innerHTML = '';
+}
+
+// KPI 4 - quantidade de alertas desde ontem (00:00), temperatura e umidade somadas.
+// O selo do card mostra o total do período selecionado (vem da rota de alertas).
+function carregarQuantidadeAlertas(rota, busca) {
+  buscarDados(rota, busca)
+    .then(function (dados) {
+      if (dados == null) {
+        return;
+      }
+      // sem leituras a soma vem null: zero alertas
+      let quantidade = dados.length > 0 ? Number(dados[0]['Quantidade de alertas']) || 0 : 0;
+
+      document.getElementById('span_valor_alertas').innerHTML = quantidade + '<span class="card-unit">Alertas</span>';
+      document.getElementById('span_info_alertas').innerHTML = 'Desde ontem, 00:00';
+    })
+    .catch(function (erro) {
+      console.log(erro);
+      if (busca == buscaDashboard) {
+        document.getElementById('span_valor_alertas').innerHTML = '--';
+        document.getElementById('span_info_alertas').innerHTML = 'Erro ao carregar os dados';
+      }
+    });
+}
+
+// Segundos sem leitura para considerar o sensor parado (igual à visão geral)
+let limiteSemDados = 120;
+
+// Status no topo: "Última leitura 15:37"; bolinha cinza se o sensor estiver parado
+function mostrarUltimaLeitura(texto, recente) {
+  span_ultima_leitura.textContent = 'Última leitura ' + texto;
+  span_status_bolinha.style.background = recente ? '' : '#9aa5b1';
+  span_status_bolinha.title = recente ? 'Sensor enviando dados' : 'Sem leitura há mais de 2 minutos';
+}
+
+// Horário da leitura mais recente do sensor; mostra o dia quando não for de hoje
+function carregarUltimaLeitura(rota, busca) {
+  buscarDados(rota, busca)
+    .then(function (dados) {
+      if (dados == null) {
+        return;
+      }
+      if (dados.length == 0) {
+        mostrarUltimaLeitura('--', false);
+        return;
+      }
+      let hoje = new Date();
+      let diaDeHoje = String(hoje.getDate()).padStart(2, '0') + '/' + String(hoje.getMonth() + 1).padStart(2, '0');
+      let texto = dados[0].DataHora.startsWith(diaDeHoje) ? dados[0].Hora : dados[0].DataHora;
+
+      mostrarUltimaLeitura(texto, Number(dados[0].SegundosDesdeLeitura) < limiteSemDados);
+    })
+    .catch(function (erro) {
+      console.log(erro);
+      if (busca == buscaDashboard) {
+        mostrarUltimaLeitura('--', false);
+      }
+    });
 }
 
 
@@ -215,150 +503,203 @@ function atualizarDesvios(rotulos, temperaturasPeriodo, umidadesPeriodo) {
 // Fora da faixa por mais que isto (°C ou pontos de %) é crítico; até isto, só alerta
 let desvioCritico = 5;
 
-// O gráfico tem uma leitura por hora e os alertas saem a cada 5 minutos:
-// o valor é estimado na reta entre duas leituras, igual ao cálculo dos desvios
-function coletarAlertas(nome, unidade, valores, rotulos, minimo, maximo) {
-  let alertas = [];
+// "2026-11-30 15:37:25" -> "15:37" (ou "30/11 15:37" no período personalizado)
+function horaDoAlerta(dataHora, comDia) {
+  let partes = dataHora.split(' ');
+  let data = partes[0].split('-');
+  let hora = partes[1].substring(0, 5);
 
-  for (let i = 0; i < valores.length; i++) {
-    for (let passo = 0; passo < 12; passo++) {
-      if (i == valores.length - 1 && passo > 0) {
-        break;                             // depois da última leitura não há dados
-      }
-
-      let valor = valores[i];
-      if (passo > 0) {
-        valor = valores[i] + (valores[i + 1] - valores[i]) * passo / 12;
-      }
-      valor = Math.round(valor * 10) / 10; // classifica pelo mesmo valor que aparece na tela
-
-      let desvio = 0;
-      if (valor > maximo) desvio = valor - maximo;
-      if (valor < minimo) desvio = minimo - valor;
-
-      if (desvio > 0) {
-        let posicao = i + passo / 12;
-        alertas.push({
-          posicao: posicao,
-          hora: horaNaPosicao(rotulos, posicao),
-          critico: desvio > desvioCritico,
-          texto: `Câmara 1 · ${nome} ${valor.toFixed(1).replace('.', ',')}${unidade} (ideal ${minimo}–${maximo}${unidade})`
-        });
-      }
-    }
-  }
-
-  return alertas;
+  return comDia ? data[2] + '/' + data[1] + ' ' + hora : hora;
 }
 
-function atualizarAlertas(rotulos, temperaturasPeriodo, umidadesPeriodo) {
-  let alertas = coletarAlertas('Temperatura', ' °C', temperaturasPeriodo, rotulos, temperaturaMinima, temperaturaMaxima)
-    .concat(coletarAlertas('Umidade', '%', umidadesPeriodo, rotulos, umidadeMinima, umidadeMaxima));
+// Lista de alertas vazia (sem câmara escolhida ou erro na busca)
+function limparAlertas(mensagem) {
+  document.getElementById('div_alertas').innerHTML = `<p class="vazio">${mensagem}</p>`;
+  document.getElementById('span_selo_alertas').className = 'dashboard-badge';
+  document.getElementById('span_selo_alertas').innerHTML = '';
+}
 
-  alertas.sort(function (a, b) {           // mais recente primeiro
-    return b.posicao - a.posicao;
-  });
+// Monta a lista com as leituras fora da faixa vindas da API (rota /especifica/alertas):
+// só as 30 mais recentes, já em ordem. Cada linha: Tipo, Valor, Minimo, Maximo, DataHora
+// e Total (quantos alertas o período tem ao todo).
+function atualizarAlertas(dados, comDia) {
+  let camara = camarasDoBanco[select_camara.value];
+  let nomeCamara = camara ? camara.nome : 'Câmara';
 
   let linhas = '';
-  for (let i = 0; i < alertas.length; i++) {
-    let classe = alertas[i].critico ? 'dashboard-critical' : 'dashboard-warning';
-    let tipo = alertas[i].critico ? '✕ Crítico' : '! Alerta';
+  for (let i = 0; i < dados.length; i++) {
+    let valor = Number(dados[i].Valor);
+    let minimo = Number(dados[i].Minimo);
+    let maximo = Number(dados[i].Maximo);
+    let unidade = dados[i].Tipo == 'Temperatura' ? ' °C' : '%';
+
+    let desvio = valor > maximo ? valor - maximo : minimo - valor;
+    let critico = desvio > desvioCritico;
+    let classe = critico ? 'dashboard-critical' : 'dashboard-warning';
+    let tipo = critico ? '✕ Crítico' : '! Alerta';
 
     linhas += `
       <div class="dashboard-alert ${classe}">
         <span class="alert-type">${tipo}</span>
-        <span>${alertas[i].texto}</span>
-        <span class="alert-hora">${alertas[i].hora}</span>
+        <span>${nomeCamara} · ${dados[i].Tipo} ${valor.toFixed(1).replace('.', ',')}${unidade} (ideal ${minimo}–${maximo}${unidade})</span>
+        <span class="alert-hora">${horaDoAlerta(dados[i].DataHora, comDia)}</span>
       </div>`;
   }
-  if (alertas.length == 0) {
+  let total = dados.length > 0 ? Number(dados[0].Total) : 0;
+  if (total > dados.length) {
+    linhas += `<p class="vazio">Mostrando os ${dados.length} mais recentes de ${total} alertas no período.</p>`;
+  }
+  if (dados.length == 0) {
     linhas = '<p class="vazio">Nenhum alerta no período.</p>';
   }
 
   document.getElementById('div_alertas').innerHTML = linhas;
-  document.getElementById('span_valor_alertas').innerHTML = alertas.length + '<span class="card-unit">Alertas</span>';
+
+  // selo do card "Quantidade de alertas": total do período selecionado
+  let selo = document.getElementById('span_selo_alertas');
+  if (total > 0) {
+    selo.className = 'dashboard-badge dashboard-bad';
+    selo.innerHTML = total + (total == 1 ? ' alerta' : ' alertas') + ' no período selecionado';
+  } else {
+    selo.className = 'dashboard-badge dashboard-ok';
+    selo.innerHTML = '✓ Nenhum alerta no período';
+  }
 }
 
-// Troca os dados dos gráficos de temperatura e umidade
-function atualizarGraficos(rotulos, temperaturasPeriodo, umidadesPeriodo) {
-  chartTemperatura.data.labels = rotulos;
-  chartTemperatura.data.datasets[0].data = Array(rotulos.length).fill(temperaturaMinima);
-  chartTemperatura.data.datasets[1].data = Array(rotulos.length).fill(temperaturaMaxima);
-  chartTemperatura.data.datasets[2].data = temperaturasPeriodo;
+// Troca os dados dos gráficos de temperatura e umidade com a resposta da API
+// (uma linha por hora com Temperatura, Umidade e as faixas ideais). Lista vazia limpa os gráficos.
+function atualizarGraficos(dados, comDia) {
+  let temperatura = posicionarHoras(dados, 'Temperatura', comDia);
+  let umidade = posicionarHoras(dados, 'Umidade', comDia);
+  let total = temperatura.rotulos.length;
+  let faixa = dados.length > 0 ? dados[0] : null;
+
+  chartTemperatura.data.labels = temperatura.rotulos;
+  chartTemperatura.data.datasets[0].data = faixa ? Array(total).fill(Number(faixa.TemperaturaMinima)) : [];
+  chartTemperatura.data.datasets[1].data = faixa ? Array(total).fill(Number(faixa.TemperaturaMaxima)) : [];
+  chartTemperatura.data.datasets[2].data = temperatura.valores;
   chartTemperatura.update();
 
-  chartUmidade.data.labels = rotulos;
-  chartUmidade.data.datasets[0].data = Array(rotulos.length).fill(umidadeMinima);
-  chartUmidade.data.datasets[1].data = Array(rotulos.length).fill(umidadeMaxima);
-  chartUmidade.data.datasets[2].data = umidadesPeriodo;
+  chartUmidade.data.labels = umidade.rotulos;
+  chartUmidade.data.datasets[0].data = faixa ? Array(total).fill(Number(faixa.UmidadeMinima)) : [];
+  chartUmidade.data.datasets[1].data = faixa ? Array(total).fill(Number(faixa.UmidadeMaxima)) : [];
+  chartUmidade.data.datasets[2].data = umidade.valores;
   chartUmidade.update();
-  atualizarDesvios(rotulos, temperaturasPeriodo, umidadesPeriodo);   
-  atualizarAlertas(rotulos, temperaturasPeriodo, umidadesPeriodo);
 }
 
-// Últimas 24, 12 ou 6 h - pega as leituras mais recentes
+// Últimas 24, 12 ou 6 h, ou período personalizado
 function trocarPeriodo() {
   if (select_periodo.value == 'Personalizado') {
     div_periodo.style.display = 'flex';
-    filtrar();
   } else {
     div_periodo.style.display = 'none';
-    let horas = Number(select_periodo.value);
-    atualizarGraficos(horarios.slice(-horas), temperaturas.slice(-horas), umidades.slice(-horas));
   }
+  carregarDashboard();
 }
 
-// Período personalizado - pega as leituras entre os dois dias (24 por dia)
+// Botão "Filtrar" do período personalizado (datas De/Até)
 function filtrar() {
-  let inicio = dias.indexOf(input_inicio.value) * 24;
-  let fim = (dias.indexOf(input_fim.value) + 1) * 24;
-
-    // se alguma data não existir ou o intervalo estiver invertido, não faz nada
-  if (dias.indexOf(input_inicio.value) == -1 || dias.indexOf(input_fim.value) == -1 || inicio >= fim) {
-    return;
-  }
-
-  atualizarGraficos(datasHoras.slice(inicio, fim), temperaturas.slice(inicio, fim), umidades.slice(inicio, fim));
+  carregarDashboard();
 }
 
 
-// ===== Filtro de sensores =====
+// ===== Filtros de câmara e sensor =====
 
-// Sensores de cada câmara, usados no filtro ao lado da seleção de câmara
-let sensoresPorCamara = {
-  '1': [
-    { id: 1, nome: 'Sensor 1' },
-    { id: 2, nome: 'Sensor 2' }
-  ],
-  '2': [
-    { id: 3, nome: 'Sensor 3' },
-    { id: 4, nome: 'Sensor 4' }
-  ],
-  '3': [
-    { id: 5, nome: 'Sensor 5' },
-    { id: 6, nome: 'Sensor 6' }
-  ]
-};
+// Câmaras e sensores vindos do banco (rota /especifica/filtros), preenchido por carregarFiltros()
+// chave = idAmbienteProcesso, sensores = lista de idSensorAmbiente ativos
+// ex.: { '2': { nome: 'Câmara de Maturação 2', sensores: [2] } }
+let camarasDoBanco = {};
+
+function adicionarOpcao(select, valor, texto) {
+  let opcao = document.createElement('option');
+  opcao.value = valor;
+  opcao.textContent = texto;
+  select.appendChild(opcao);
+}
 
 // Preenche o filtro de sensores de acordo com a câmara escolhida
 function preencherSensores(sensorSelecionado) {
-  let sensores = sensoresPorCamara[select_camara.value] || [];
+  let camara = camarasDoBanco[select_camara.value];
+  let sensores = camara ? camara.sensores : [];
   let selecionado = sensorSelecionado || select_sensor.value;
 
   select_sensor.innerHTML = '';
   for (let i = 0; i < sensores.length; i++) {
-    let opcao = document.createElement('option');
-    opcao.value = sensores[i].id;
-    opcao.textContent = sensores[i].nome;
-    select_sensor.appendChild(opcao);
+    adicionarOpcao(select_sensor, sensores[i], 'Sensor ' + sensores[i]);
+  }
+  if (sensores.length == 0) {
+    adicionarOpcao(select_sensor, '', 'Nenhum sensor ativo');
   }
 
-  let existe = sensores.some(function (sensor) {
-    return sensor.id == selecionado;
-  });
-  if (existe) {
+  if (sensores.some(function (id) { return id == selecionado; })) {
     select_sensor.value = selecionado;
   }
+}
+
+// Busca as câmaras e sensores do cliente/empresa logado e monta os dois filtros
+function carregarFiltros(camaraDaUrl, sensorDaUrl) {
+  if (!sessionStorage.FK_CLIENTE) {
+    select_camara.innerHTML = '';
+    adicionarOpcao(select_camara, '', 'Faça login para ver as câmaras');
+    preencherSensores();
+    carregarDashboard();
+    return;
+  }
+
+  fetch(`/especifica/filtros/${sessionStorage.FK_CLIENTE}/${sessionStorage.FK_EMPRESA}`)
+    .then(function (resposta) {
+      if (resposta.status == 204) {
+        return [];
+      }
+      if (!resposta.ok) {
+        throw new Error('Erro ao buscar os filtros');
+      }
+      return resposta.json();
+    })
+    .then(function (linhas) {
+      // uma linha por sensor: agrupa por câmara
+      camarasDoBanco = {};
+      select_camara.innerHTML = '';
+      for (let i = 0; i < linhas.length; i++) {
+        let id = String(linhas[i].idAmbienteProcesso);
+        if (!camarasDoBanco[id]) {
+          let nome = linhas[i].nomePrincipal;
+          if (linhas[i].nomeAuxiliar) {
+            nome += ' - ' + linhas[i].nomeAuxiliar;
+          }
+          camarasDoBanco[id] = {
+            nome: nome,
+            sensores: [],
+            temperaturaMin: Number(linhas[i].temperaturaMin),
+            temperaturaMax: Number(linhas[i].temperaturaMax),
+            umidadeMin: Number(linhas[i].umidadeMin),
+            umidadeMax: Number(linhas[i].umidadeMax)
+          };
+          adicionarOpcao(select_camara, id, nome);
+        }
+        if (linhas[i].idSensorAmbiente != null) {
+          camarasDoBanco[id].sensores.push(String(linhas[i].idSensorAmbiente));
+        }
+      }
+      if (linhas.length == 0) {
+        adicionarOpcao(select_camara, '', 'Nenhuma câmara cadastrada');
+      }
+
+      // câmara do link da visão geral, se for do usuário
+      if (camarasDoBanco[camaraDaUrl]) {
+        select_camara.value = camaraDaUrl;
+      }
+      preencherSensores(sensorDaUrl);
+      atualizarParametrosUrl();
+      carregarDashboard();
+    })
+    .catch(function (erro) {
+      console.log(erro);
+      select_camara.innerHTML = '';
+      adicionarOpcao(select_camara, '', 'Erro ao carregar as câmaras');
+      preencherSensores();
+      carregarDashboard();
+    });
 }
 
 // Mantém câmara e sensor na URL para o link continuar funcionando ao recarregar
@@ -375,20 +716,26 @@ function atualizarParametrosUrl() {
 select_camara.addEventListener('change', function () {
   preencherSensores();
   atualizarParametrosUrl();
+  carregarDashboard();
 });
 
-select_sensor.addEventListener('change', atualizarParametrosUrl);
+select_sensor.addEventListener('change', function () {
+  atualizarParametrosUrl();
+  carregarDashboard();
+});
 
-// Seleciona a câmara e o sensor vindos dos links da visão geral
-let parametrosUrl = new URLSearchParams(window.location.search);
-let camaraDaUrl = parametrosUrl.get('camara');
-let sensorDaUrl = parametrosUrl.get('sensor');
-
-if (['1', '2', '3'].includes(camaraDaUrl)) {
-  select_camara.value = camaraDaUrl;
+// "2026-11-30" no fuso local (o toISOString usaria UTC e poderia virar o dia)
+function dataLocal(data) {
+  return data.getFullYear() + '-' + String(data.getMonth() + 1).padStart(2, '0') + '-' + String(data.getDate()).padStart(2, '0');
 }
-preencherSensores(sensorDaUrl);
 
-// Primeira carga dos cards de desvio e dos alertas: últimas 12 h, igual aos gráficos
-atualizarDesvios(horarios.slice(-12), temperaturas.slice(-12), umidades.slice(-12));
-atualizarAlertas(horarios.slice(-12), temperaturas.slice(-12), umidades.slice(-12));
+// Período personalizado começa de ontem até hoje
+let ontem = new Date();
+ontem.setDate(ontem.getDate() - 1);
+input_inicio.value = dataLocal(ontem);
+input_fim.value = dataLocal(new Date());
+
+// Primeira carga: filtros do banco (já selecionando câmara e sensor do link da visão geral),
+// depois cards, desvios, gráficos e alertas do período selecionado (12 h)
+let parametrosUrl = new URLSearchParams(window.location.search);
+carregarFiltros(parametrosUrl.get('camara'), parametrosUrl.get('sensor'));
