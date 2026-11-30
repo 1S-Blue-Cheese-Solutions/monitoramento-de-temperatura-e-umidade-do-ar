@@ -17,6 +17,10 @@ router.get("/leituraAtual/:fkSensorAmbiente/:fkAmbienteProcesso", function (req,
     especificaController.leituraAtual(req, res);
 });
 
+router.get("/alertaUltimasLeituras/:fkCliente/:fkEmpresa", function (req, res) {
+    especificaController.alertaUltimasLeituras(req, res);
+});
+
 // KPIs da dashboard específica: ids do sensor e do ambiente vêm pela URL
 router.get("/kpi1/:fkSensorAmbiente/:fkAmbienteProcesso", function (req, res) {
     especificaController.kpi1(req, res);

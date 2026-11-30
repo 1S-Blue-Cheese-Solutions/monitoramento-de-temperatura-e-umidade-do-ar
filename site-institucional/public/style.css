@@ -1992,3 +1992,44 @@ footer {
     transform: translateY(0);
   }
 }
+
+.geral-tabela tbody tr.geral-linha-alerta td {
+  background: rgba(192, 83, 71, 0.04);
+  transition: background 200ms ease;
+}
+
+.geral-tabela tbody tr.geral-linha-alerta td:first-child {
+  background: linear-gradient(90deg, rgba(192, 83, 71, 0.12), rgba(192, 83, 71, 0.04));
+  box-shadow: inset 3px 0 0 #c05347;
+}
+
+.geral-tabela tbody tr.geral-linha-alerta:hover td,
+.geral-tabela tbody tr.geral-linha-alerta.geral-linha-aberta td {
+  background: rgba(192, 83, 71, 0.07);
+}
+
+.geral-tabela tbody tr.geral-linha-alerta:hover td:first-child,
+.geral-tabela tbody tr.geral-linha-alerta.geral-linha-aberta td:first-child {
+  background: linear-gradient(90deg, rgba(192, 83, 71, 0.16), rgba(192, 83, 71, 0.07));
+}
+
+.geral-selo-alerta {
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #c05347;
+  background: #fde8e6;
+  white-space: nowrap;
+}
+
+.geral-sensor.geral-sensor-alerta {
+  border-color: rgba(192, 83, 71, 0.45);
+  background: linear-gradient(90deg, rgba(192, 83, 71, 0.12), rgba(192, 83, 71, 0) 60%), #fbfaf7;
+}
+
+.geral-sensor.geral-sensor-alerta:hover,
+.geral-sensor.geral-sensor-alerta:focus-visible {
+  border-color: var(--navy);
+  background: linear-gradient(90deg, rgba(192, 83, 71, 0.12), rgba(192, 83, 71, 0) 60%), white;
+}

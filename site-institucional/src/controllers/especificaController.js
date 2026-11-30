@@ -384,10 +384,35 @@ var fkAmbienteProcesso = req.params.fkAmbienteProcesso;
         });
 }
 
+function alertaUltimasLeituras(req, res) {
+var fkCliente = req.params.fkCliente;
+var fkEmpresa = req.params.fkEmpresa;
+
+    if (fkCliente == undefined || fkCliente == "undefined" || isNaN(Number(fkCliente))) {
+        return res.status(400).send("Seu fkCliente está undefined!");
+    }
+    if (isNaN(Number(fkEmpresa))) {
+        fkEmpresa = 0;
+    }
+
+        especificaModel.alertaUltimasLeituras(Number(fkCliente), Number(fkEmpresa)).then(function (resultado) {
+            if (resultado.length > 0) {
+                res.status(200).json(resultado);
+            } else {
+                res.status(204).send("Nenhum resultado encontrado!")
+            }
+        }).catch(function (erro) {
+            console.log(erro);
+            console.log("Houve um erro ao buscar o alerta das últimas leituras: ", erro.sqlMessage);
+            res.status(500).json(erro.sqlMessage);
+        });
+}
+
 module.exports = {
     filtros,
     ultimaLeitura,
     leituraAtual,
+    alertaUltimasLeituras,
     grafico,
     graficoPeriodo,
     alertas,

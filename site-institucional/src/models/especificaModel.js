@@ -337,10 +337,35 @@ function leituraAtual(fkSensorAmbiente, fkAmbienteProcesso) {
     return database.executar(instrucaoSql);
 }
 
+function alertaUltimasLeituras(fkCliente, fkEmpresa) {
+    var instrucaoSql = `
+    select idAmbienteProcesso, idSensorAmbiente,
+        max(fora) as 'ForaDaFaixa',
+        date_format(max(case when fora = 1 then dataHora end), '%Y-%m-%d %H:%i:%s') as 'UltimaForaFaixa'
+    from (
+        select a.idAmbienteProcesso, l.fkSensorAmbiente as idSensorAmbiente, l.dataHora,
+            case when l.sensorTemperatura < a.temperaturaMin or l.sensorTemperatura > a.temperaturaMax
+                    or l.sensorUmidade < a.umidadeMin or l.sensorUmidade > a.umidadeMax
+                then 1 else 0 end as fora,
+            row_number() over (partition by l.fkSensorAmbiente, l.fkAmbienteProcesso order by l.dataHora desc) as posicao
+        from leituraSensor as l
+            join ambienteProcesso as a on l.fkAmbienteProcesso = a.idAmbienteProcesso
+            join endereco as en on a.fkEndereco = en.idEndereco
+            join empresa as e on en.fkEmpresa = e.idEmpresa
+        where e.fkCliente = ${fkCliente} or e.idEmpresa = ${fkEmpresa}
+    ) as ultimas
+    where posicao <= 3
+    group by idAmbienteProcesso, idSensorAmbiente;`
+
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
+}
+
 module.exports = {
     filtros,
     ultimaLeitura,
     leituraAtual,
+    alertaUltimasLeituras,
     grafico,
     graficoPeriodo,
     alertas,
