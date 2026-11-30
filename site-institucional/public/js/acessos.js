@@ -13,12 +13,18 @@ function abrirNovoLogin() {
 }
 
 function abrirEditarLogin(login) {
-  input_login_editar.value = login;
+  // no exemplo sem login o valor vem undefined
+  input_login_editar.value = login || '';
   popup_editar_login.style.display = 'flex';
 }
 
 function carregarEmpresas() {
   let idCliente = sessionStorage.FK_CLIENTE;
+
+  // sem login não busca (evita o 400 no console)
+  if (!idCliente) {
+    return;
+  }
 
   fetch(`/usuarioInterno/empresas/${idCliente}?idEmpresa=${sessionStorage.FK_EMPRESA}`)
     .then(function (resposta) {
@@ -123,16 +129,25 @@ function listarUsuarios() {
   let idEmpresa = sessionStorage.FK_EMPRESA;
   let idUsuarioLogado = sessionStorage.ID_USUARIO;
 
+  // sem login não busca (evita o 400 no console) e o exemplo do HTML continua na tela
+  if (!idEmpresa) {
+    return;
+  }
+
   fetch(`/usuarioInterno/listar/${idEmpresa}`)
     .then(function (resposta) {
+      // 204: nenhum usuário, o exemplo continua na tela
       if (resposta.status == 204) {
-        lista_usuarios.innerHTML = '<p>Nenhum usuário cadastrado.</p>';
         return;
       }
 
       if (resposta.ok) {
         resposta.json().then(function (usuarios) {
           console.log(usuarios);
+          // só troca o exemplo quando vier pelo menos um usuário
+          if (usuarios.length == 0) {
+            return;
+          }
           lista_usuarios.innerHTML = '';
 
           for (let i = 0; i < usuarios.length; i++) {
