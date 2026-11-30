@@ -54,7 +54,7 @@
                             <div class="registro-campo">
                                 <label for="icnpj">CNPJ</label>
                                 <div class="login-field">
-                                    <input type="text" id="icnpj" placeholder="Somente números" maxlength="14">
+                                    <input type="text" id="icnpj" placeholder="Somente números" maxlength="14" inputmode="numeric" oninput="this.value = this.value.replace(/\D/g, '')">
                                 </div>
                                 <div class="login-msg" id="div_result_cnpj"></div>
                             </div>
