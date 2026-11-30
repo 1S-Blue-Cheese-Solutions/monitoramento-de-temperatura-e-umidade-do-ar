@@ -44,8 +44,9 @@ function startMeusLocais() {
       return resposta.json();
     })
     .then(function (dados) {
-      // só troca o exemplo quando a API devolver pelo menos uma linha
-      if (dados.length > 0) {
+      // só troca o exemplo quando a API devolver pelo menos uma linha;
+      // depois de carregar uma vez, a lista vazia também é mostrada (ex.: excluiu a última empresa)
+      if (dados.length > 0 || locais.length > 0) {
         locais = dados;
         mostrarLocais();
       }
@@ -56,20 +57,37 @@ function startMeusLocais() {
 }
 
 function mostrarLocais() {
-  // Map mantém a ordem do ORDER BY; cada empresa junta seus ambientes
-  let cards = new Map();
+  if (locais.length == 0) {
+    div_locais.innerHTML = '<p class="vazio">Nenhuma empresa cadastrada.</p>';
+    return;
+  }
+
+  // Map mantém a ordem do ORDER BY: empresa -> endereços -> ambientes
+  let empresas = new Map();
 
   locais.forEach(function (linha) {
-    if (!cards.has(linha.idEmpresa)) {
-      cards.set(linha.idEmpresa, []);
+    if (!empresas.has(linha.idEmpresa)) {
+      empresas.set(linha.idEmpresa, new Map());
     }
-    if (linha.nomePrincipal) {
-      cards.get(linha.idEmpresa).push(`<p class="ambiente"><span class="bolinha">●</span> ${linha.nomePrincipal}</p>`);
+    let enderecos = empresas.get(linha.idEmpresa);
+
+    // empresa sem endereço (ex.: a criada no cadastro) vem com idEndereco null
+    if (!linha.idEndereco) return;
+
+    if (!enderecos.has(linha.idEndereco)) {
+      enderecos.set(linha.idEndereco, []);
+    }
+    if (linha.idAmbienteProcesso) {
+      enderecos.get(linha.idEndereco).push(`
+        <p class="ambiente">
+          <span class="bolinha">●</span> ${linha.nomePrincipal}
+          <button class="btn-excluir-ambiente" title="Excluir ambiente" onclick="excluirAmbiente(${linha.idAmbienteProcesso})">✕</button>
+        </p>`);
     }
   });
 
-  div_locais.innerHTML = [...cards].map(function ([id, ambientes]) {
-    let l = buscarLocal(id);
+  div_locais.innerHTML = [...empresas].map(function ([idEmpresa, enderecos]) {
+    let l = buscarLocal(idEmpresa);
 
     // CNPJ fica embaixo do nome da empresa; o "+ Novo endereço" cadastra o endereço
     let cabecalho = `
@@ -79,14 +97,14 @@ function mostrarLocais() {
           <p>CNPJ ${formatarCnpj(l.cnpj)}</p>
         </div>
         <div>
-          <button class="btn-link" onclick="abrirEditarEmpresa(${id})">Editar empresa</button>
-          <button class="btn-branco" onclick="abrirNovoEndereco(${id})">+ Novo endereço</button>
+          <button class="btn-link" onclick="abrirEditarEmpresa(${idEmpresa})">Editar empresa</button>
+          <button class="btn-excluir" onclick="excluirEmpresa(${idEmpresa})">Excluir</button>
+          <button class="btn-branco" onclick="abrirNovoEndereco(${idEmpresa})">+ Novo endereço</button>
         </div>
       </div>
     `;
 
-    // empresa sem endereço (ex.: a criada no cadastro)
-    if (!l.idEndereco) {
+    if (enderecos.size == 0) {
       return `${cabecalho}
       <div class="enderecos">
         <div class="endereco-card">
@@ -100,20 +118,30 @@ function mostrarLocais() {
     `;
     }
 
-    return `${cabecalho}
-      <div class="enderecos">
+    // um card para cada endereço da empresa
+    let cards = [...enderecos].map(function ([idEndereco, ambientes]) {
+      let en = buscarEndereco(idEndereco);
+
+      return `
         <div class="endereco-card">
           <div class="endereco-header">
             <div>
-              <h3>${l.logradouro}, ${l.numero}</h3>
-              <p>${l.cidade} - ${l.estado}</p>
+              <h3>${en.logradouro}, ${en.numero}</h3>
+              <p>${en.cidade} - ${en.estado}</p>
             </div>
-            <button class="btn-link" onclick="abrirEditarEndereco(${id})">Editar</button>
+            <div>
+              <button class="btn-link" onclick="abrirEditarEndereco(${idEndereco})">Editar</button>
+              <button class="btn-excluir" onclick="excluirEndereco(${idEndereco})">Excluir</button>
+            </div>
           </div>
-          ${ambientes.join('') ||'<p class="vazio">Nenhum ambiente cadastrado.</p>'}
-          <button class="btn-tracejado" onclick="abrirAmbientes('', ${id})">+ Adicionar ambiente</button>
+          ${ambientes.join('') || '<p class="vazio">Nenhum ambiente cadastrado.</p>'}
+          <button class="btn-tracejado" onclick="abrirAmbientes('', ${idEndereco})">+ Adicionar ambiente</button>
         </div>
-      </div>
+      `;
+    }).join('');
+
+    return `${cabecalho}
+      <div class="enderecos">${cards}</div>
     `;
   }).join('');
 }
@@ -121,6 +149,12 @@ function mostrarLocais() {
 function buscarLocal(idEmpresa) {
   return locais.find(function (l) {
     return l.idEmpresa == idEmpresa;
+  });
+}
+
+function buscarEndereco(idEndereco) {
+  return locais.find(function (l) {
+    return l.idEndereco == idEndereco;
   });
 }
 
@@ -148,9 +182,9 @@ function abrirNovoEndereco(idEmpresa, exemplo) {
   popup_novo_endereco.style.display = 'flex';
 }
 
-function abrirEditarEndereco(idEmpresa, exemplo) {
+function abrirEditarEndereco(idEndereco, exemplo) {
   empresaNova = null;
-  localEditando = exemplo || buscarLocal(idEmpresa);
+  localEditando = exemplo || buscarEndereco(idEndereco);
   titulo_endereco.innerHTML = 'Editar endereço';
   div_msg_endereco.innerHTML = '';
   div_empresa_endereco.innerHTML = localEditando.nomeFantasia;
@@ -161,10 +195,10 @@ function abrirEditarEndereco(idEmpresa, exemplo) {
   popup_novo_endereco.style.display = 'flex';
 }
 
-// idEmpresa vem do botão "+ Adicionar ambiente" do card (0 = card de exemplo, não salva)
-function abrirAmbientes(endereco, idEmpresa) {
-  if (idEmpresa != undefined) {
-    localEditando = buscarLocal(idEmpresa) || {};
+// idEndereco vem do botão "+ Adicionar ambiente" do card (0 = card de exemplo, não salva)
+function abrirAmbientes(endereco, idEndereco) {
+  if (idEndereco != undefined) {
+    localEditando = buscarEndereco(idEndereco) || {};
     if (localEditando.idEndereco) {
       endereco = `${localEditando.logradouro}, ${localEditando.numero} · ${localEditando.cidade} - ${localEditando.estado}`;
     }
@@ -359,6 +393,50 @@ function salvarAmbiente() {
         div_msg_ambientes.innerHTML = 'Não foi possível salvar o ambiente';
       });
   }
+}
+
+// Pede confirmação, chama a rota DELETE e recarrega a lista
+// (id 0 ou vazio = card de exemplo, não exclui nada no banco)
+function excluir(rota, id, pergunta) {
+  if (!id || !confirm(pergunta)) {
+    return;
+  }
+
+  fetch(`${rota}/${id}`, { method: 'DELETE' })
+    .then(function (resposta) {
+      if (resposta.ok) {
+        startMeusLocais();
+      } else {
+        resposta.text().then(function (texto) {
+          // 409 traz a mensagem do back-end; os outros erros vêm do MySQL
+          alert(resposta.status == 409 ? texto : 'Não foi possível excluir');
+        });
+      }
+    })
+    .catch(function (erro) {
+      console.log(erro);
+      alert('Não foi possível excluir');
+    });
+}
+
+function excluirEmpresa(idEmpresa) {
+  let l = buscarLocal(idEmpresa);
+  excluir('/locais/excluirEmpresa', idEmpresa,
+    `Excluir a empresa "${l ? l.nomeFantasia : ''}"? Todos os endereços, ambientes e leituras dela também serão excluídos.`);
+}
+
+function excluirEndereco(idEndereco) {
+  let en = buscarEndereco(idEndereco);
+  excluir('/locais/excluirEndereco', idEndereco,
+    `Excluir o endereço "${en ? `${en.logradouro}, ${en.numero}` : ''}"? Os ambientes e leituras dele também serão excluídos.`);
+}
+
+function excluirAmbiente(idAmbiente) {
+  let a = locais.find(function (l) {
+    return l.idAmbienteProcesso == idAmbiente;
+  });
+  excluir('/locais/excluirAmbiente', idAmbiente,
+    `Excluir o ambiente "${a ? a.nomePrincipal : ''}"? As leituras dele também serão excluídas.`);
 }
 
 startMeusLocais();

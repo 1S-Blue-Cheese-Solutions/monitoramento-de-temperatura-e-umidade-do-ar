@@ -90,4 +90,39 @@ function cadastrarAmbiente(req, res) {
   responder(res, locaisModel.cadastrarAmbiente(idEndereco, req.body));
 }
 
-module.exports = { listar, cadastrarEmpresa, editarEmpresa, cadastrarEndereco, editarEndereco, cadastrarAmbiente };
+function excluirAmbiente(req, res) {
+  var idAmbiente = req.params.idAmbiente;
+  if (idInvalido(res, idAmbiente, "idAmbiente")) return;
+
+  responder(res, locaisModel.excluirAmbiente(idAmbiente));
+}
+
+function excluirEndereco(req, res) {
+  var idEndereco = req.params.idEndereco;
+  if (idInvalido(res, idEndereco, "idEndereco")) return;
+
+  responder(res, locaisModel.excluirEndereco(idEndereco));
+}
+
+// Empresa com usuário vinculado não é excluída (o fkEmpresa faz parte da chave do usuário)
+function excluirEmpresa(req, res) {
+  var idEmpresa = req.params.idEmpresa;
+  if (idInvalido(res, idEmpresa, "idEmpresa")) return;
+
+  locaisModel.contarUsuariosEmpresa(idEmpresa)
+    .then(function (resultado) {
+      if (resultado[0].total > 0) {
+        return res.status(409).send("Essa empresa tem usuários vinculados e não pode ser excluída!");
+      }
+      responder(res, locaisModel.excluirEmpresa(idEmpresa));
+    })
+    .catch(function (erro) {
+      console.log(erro);
+      res.status(500).json(erro.sqlMessage);
+    });
+}
+
+module.exports = {
+  listar, cadastrarEmpresa, editarEmpresa, cadastrarEndereco, editarEndereco, cadastrarAmbiente,
+  excluirAmbiente, excluirEndereco, excluirEmpresa
+};

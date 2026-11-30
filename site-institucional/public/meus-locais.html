@@ -44,6 +44,7 @@
         </div>
         <div>
           <button class="btn-link" onclick="abrirEditarEmpresa(0, { nomeFantasia: 'Laticínios Serra Azul', cnpj: '12345678000190' })">Editar empresa</button>
+          <button class="btn-excluir" onclick="excluirEmpresa(0)">Excluir</button>
           <button class="btn-branco" onclick="abrirNovoEndereco(0, { nomeFantasia: 'Laticínios Serra Azul' })">+ Novo endereço</button>
         </div>
       </div>
@@ -54,10 +55,13 @@
               <h3>Rua das Acácias, 120</h3>
               <p>Serro - MG</p>
             </div>
-            <button class="btn-link" onclick="abrirEditarEndereco(0, { nomeFantasia: 'Laticínios Serra Azul', logradouro: 'Rua das Acácias', numero: '120', cidade: 'Serro', estado: 'MG' })">Editar</button>
+            <div>
+              <button class="btn-link" onclick="abrirEditarEndereco(0, { nomeFantasia: 'Laticínios Serra Azul', logradouro: 'Rua das Acácias', numero: '120', cidade: 'Serro', estado: 'MG' })">Editar</button>
+              <button class="btn-excluir" onclick="excluirEndereco(0)">Excluir</button>
+            </div>
           </div>
-          <p class="ambiente"><span class="bolinha">●</span> Sala de Maturação 1</p>
-          <p class="ambiente"><span class="bolinha">●</span> Sala de Maturação 2</p>
+          <p class="ambiente"><span class="bolinha">●</span> Sala de Maturação 1 <button class="btn-excluir-ambiente" title="Excluir ambiente" onclick="excluirAmbiente(0)">✕</button></p>
+          <p class="ambiente"><span class="bolinha">●</span> Sala de Maturação 2 <button class="btn-excluir-ambiente" title="Excluir ambiente" onclick="excluirAmbiente(0)">✕</button></p>
           <button class="btn-tracejado" onclick="abrirAmbientes('Rua das Acácias, 120 · Serro - MG', 0)">+ Adicionar ambiente</button>
         </div>
         <div class="endereco-card">
@@ -66,7 +70,10 @@
               <h3>Avenida Tiradentes, 845</h3>
               <p>Poços de Caldas - MG</p>
             </div>
-            <button class="btn-link" onclick="abrirEditarEndereco(0, { nomeFantasia: 'Laticínios Serra Azul', logradouro: 'Avenida Tiradentes', numero: '845', cidade: 'Poços de Caldas', estado: 'MG' })">Editar</button>
+            <div>
+              <button class="btn-link" onclick="abrirEditarEndereco(0, { nomeFantasia: 'Laticínios Serra Azul', logradouro: 'Avenida Tiradentes', numero: '845', cidade: 'Poços de Caldas', estado: 'MG' })">Editar</button>
+              <button class="btn-excluir" onclick="excluirEndereco(0)">Excluir</button>
+            </div>
           </div>
           <p class="vazio">Nenhum ambiente cadastrado.</p>
           <button class="btn-tracejado" onclick="abrirAmbientes('Avenida Tiradentes, 845 · Poços de Caldas - MG', 0)">+ Adicionar ambiente</button>
@@ -80,6 +87,7 @@
         </div>
         <div>
           <button class="btn-link" onclick="abrirEditarEmpresa(0, { nomeFantasia: 'Queijaria Veia Azul', cnpj: '23456789000101' })">Editar empresa</button>
+          <button class="btn-excluir" onclick="excluirEmpresa(0)">Excluir</button>
           <button class="btn-branco" onclick="abrirNovoEndereco(0, { nomeFantasia: 'Queijaria Veia Azul' })">+ Novo endereço</button>
         </div>
       </div>
@@ -90,9 +98,12 @@
               <h3>Estrada do Queijo Artesanal, 51</h3>
               <p>Araxá - MG</p>
             </div>
-            <button class="btn-link" onclick="abrirEditarEndereco(0, { nomeFantasia: 'Queijaria Veia Azul', logradouro: 'Estrada do Queijo Artesanal', numero: '51', cidade: 'Araxá', estado: 'MG' })">Editar</button>
+            <div>
+              <button class="btn-link" onclick="abrirEditarEndereco(0, { nomeFantasia: 'Queijaria Veia Azul', logradouro: 'Estrada do Queijo Artesanal', numero: '51', cidade: 'Araxá', estado: 'MG' })">Editar</button>
+              <button class="btn-excluir" onclick="excluirEndereco(0)">Excluir</button>
+            </div>
           </div>
-          <p class="ambiente"><span class="bolinha">●</span> Sala de Cura Gorgonzola</p>
+          <p class="ambiente"><span class="bolinha">●</span> Sala de Cura Gorgonzola <button class="btn-excluir-ambiente" title="Excluir ambiente" onclick="excluirAmbiente(0)">✕</button></p>
           <button class="btn-tracejado" onclick="abrirAmbientes('Estrada do Queijo Artesanal, 51 · Araxá - MG', 0)">+ Adicionar ambiente</button>
         </div>
       </div>
