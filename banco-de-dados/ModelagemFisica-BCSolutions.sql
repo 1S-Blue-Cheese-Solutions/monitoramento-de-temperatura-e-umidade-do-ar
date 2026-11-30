@@ -11,7 +11,7 @@ grant insert on BlueCheeseSol.* to 'user_ino'@'localhost';
 create user 'user_dataViz'@'localhost' identified by 'Urubu@300';
 
 -- create user 'user_dataViz'@'%' identified by 'Urubu@300'; -- comando deve ser copiado na VM
-grant insert, select, update on BlueCheeseSol.* to 'user_dataViz'@'localhost';
+grant insert, select, update, delete on BlueCheeseSol.* to 'user_dataViz'@'localhost';
 
 -- Usuario web-data-viz dono
 create user 'user_dataViz_dono'@'localhost' identified by 'Urubu@600';
@@ -63,7 +63,7 @@ bairro varchar(50) not null,
 cidade varchar(45) not null,
 estado char(2) not null,
 cep char(8) not null,
-fkEmpresa int not null unique,
+fkEmpresa int not null,
 	constraint fkEndereco_empresa foreign key (fkEmpresa) references empresa(idEmpresa)
 );
 
