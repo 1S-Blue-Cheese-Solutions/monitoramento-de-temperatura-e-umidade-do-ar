@@ -361,9 +361,33 @@ var fkAmbienteProcesso = req.params.fkAmbienteProcesso;
         });
 }
 
+function leituraAtual(req, res) {
+var fkSensorAmbiente = req.params.fkSensorAmbiente;
+var fkAmbienteProcesso = req.params.fkAmbienteProcesso;
+
+    if (fkSensorAmbiente == undefined || fkSensorAmbiente == "undefined") {
+        return res.status(400).send("Seu fkSensorAmbiente está undefined!");
+    } else if (fkAmbienteProcesso == undefined || fkAmbienteProcesso == "undefined") {
+        return res.status(400).send("Seu fkAmbienteProcesso está undefined!");
+    }
+
+        especificaModel.leituraAtual(fkSensorAmbiente, fkAmbienteProcesso).then(function (resultado) {
+            if (resultado.length > 0) {
+                res.status(200).json(resultado);
+            } else {
+                res.status(204).send("Nenhum resultado encontrado!")
+            }
+        }).catch(function (erro) {
+            console.log(erro);
+            console.log("Houve um erro ao buscar a leitura atual: ", erro.sqlMessage);
+            res.status(500).json(erro.sqlMessage);
+        });
+}
+
 module.exports = {
     filtros,
     ultimaLeitura,
+    leituraAtual,
     grafico,
     graficoPeriodo,
     alertas,

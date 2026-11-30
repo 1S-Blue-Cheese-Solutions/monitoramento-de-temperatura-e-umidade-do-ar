@@ -603,6 +603,110 @@ function filtrar() {
 }
 
 
+let minutosLeituraAtual = 10;
+let intervaloLeituraAtual = null;
+
+function formatarNumero(valor) {
+  return Number(valor).toFixed(1).replace('.', ',');
+}
+
+function formatarLimite(valor) {
+  return String(Number(valor)).replace('.', ',');
+}
+
+function esconderAlertaFaixa() {
+  div_alerta_faixa.style.display = 'none';
+  div_alerta_faixa.innerHTML = '';
+  span_valor_temperatura_atual.parentElement.classList.remove('card-fora-faixa');
+  span_valor_umidade_atual.parentElement.classList.remove('card-fora-faixa');
+}
+
+function linhaForaDaFaixa(nome, valor, minimo, maximo, unidade, horario) {
+  let lado = '';
+  if (valor > maximo) lado = 'acima';
+  if (valor < minimo) lado = 'abaixo';
+  if (lado == '') {
+    return '';
+  }
+
+  return `<span class="alerta-faixa-linha">${nome} ${lado} do ideal: <strong>${formatarNumero(valor)}${unidade}</strong> às ${horario} (ideal ${formatarLimite(minimo)} a ${formatarLimite(maximo)}${unidade})</span>`;
+}
+
+function verificarFaixa(leitura) {
+  if (Number(leitura.MinutosAtras) > minutosLeituraAtual) {
+    esconderAlertaFaixa();
+    return;
+  }
+
+  let horario = /^\d{2}:\d{2}$/.test(leitura.Horario) ? leitura.Horario : '--:--';
+
+  let linhaTemperatura = linhaForaDaFaixa('Temperatura', Number(leitura.Temperatura), Number(leitura.TemperaturaMin), Number(leitura.TemperaturaMax), ' °C', horario);
+  let linhaUmidade = linhaForaDaFaixa('Umidade', Number(leitura.Umidade), Number(leitura.UmidadeMin), Number(leitura.UmidadeMax), '%', horario);
+
+  if (linhaTemperatura == '' && linhaUmidade == '') {
+    esconderAlertaFaixa();
+    return;
+  }
+
+  div_alerta_faixa.innerHTML = `
+    <span class="alerta-faixa-selo">! Fora da faixa</span>
+    <div>
+      <span class="alerta-faixa-titulo" id="span_alerta_faixa_titulo"></span>
+      ${linhaTemperatura}
+      ${linhaUmidade}
+    </div>`;
+
+  let camara = select_camara.options[select_camara.selectedIndex];
+  span_alerta_faixa_titulo.textContent = (camara ? camara.text : 'Câmara') + ' está fora da faixa ideal';
+
+  span_valor_temperatura_atual.parentElement.classList.toggle('card-fora-faixa', linhaTemperatura != '');
+  span_valor_umidade_atual.parentElement.classList.toggle('card-fora-faixa', linhaUmidade != '');
+
+  if (div_alerta_faixa.style.display == 'none') {
+    div_alerta_faixa.style.display = 'grid';
+  }
+}
+
+function buscarLeituraAtual() {
+  let sensor = select_sensor.value;
+  let camara = select_camara.value;
+
+  if (sensor == '' || camara == '') {
+    esconderAlertaFaixa();
+    return;
+  }
+
+  fetch(`/especifica/leituraAtual/${sensor}/${camara}`, { cache: 'no-store' })
+    .then(function (resposta) {
+      if (sensor != select_sensor.value || camara != select_camara.value) {
+        return;
+      }
+      if (resposta.status == 204) {
+        esconderAlertaFaixa();
+        return;
+      }
+      if (resposta.ok) {
+        resposta.json().then(function (leitura) {
+          if (sensor == select_sensor.value && camara == select_camara.value) {
+            verificarFaixa(leitura[0]);
+          }
+        });
+      } else {
+        console.log('Erro ao buscar a leitura atual: ' + resposta.status);
+        esconderAlertaFaixa();
+      }
+    })
+    .catch(function (erro) {
+      console.log(erro);
+      esconderAlertaFaixa();
+    });
+}
+
+if (intervaloLeituraAtual == null) {
+  intervaloLeituraAtual = setInterval(buscarLeituraAtual, 60000);
+}
+
+
 // ===== Filtros de câmara e sensor =====
 
 // Câmaras e sensores vindos do banco (rota /especifica/filtros), preenchido por carregarFiltros()
@@ -643,6 +747,7 @@ function carregarFiltros(camaraDaUrl, sensorDaUrl) {
     adicionarOpcao(select_camara, '', 'Faça login para ver as câmaras');
     preencherSensores();
     carregarDashboard();
+    buscarLeituraAtual();
     return;
   }
 
@@ -692,6 +797,7 @@ function carregarFiltros(camaraDaUrl, sensorDaUrl) {
       preencherSensores(sensorDaUrl);
       atualizarParametrosUrl();
       carregarDashboard();
+      buscarLeituraAtual();
     })
     .catch(function (erro) {
       console.log(erro);
@@ -699,6 +805,7 @@ function carregarFiltros(camaraDaUrl, sensorDaUrl) {
       adicionarOpcao(select_camara, '', 'Erro ao carregar as câmaras');
       preencherSensores();
       carregarDashboard();
+      buscarLeituraAtual();
     });
 }
 
@@ -717,11 +824,13 @@ select_camara.addEventListener('change', function () {
   preencherSensores();
   atualizarParametrosUrl();
   carregarDashboard();
+  buscarLeituraAtual();
 });
 
 select_sensor.addEventListener('change', function () {
   atualizarParametrosUrl();
   carregarDashboard();
+  buscarLeituraAtual();
 });
 
 // "2026-11-30" no fuso local (o toISOString usaria UTC e poderia virar o dia)

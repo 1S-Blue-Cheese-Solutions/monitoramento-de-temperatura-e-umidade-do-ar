@@ -315,9 +315,32 @@ function ultimaLeitura(fkSensorAmbiente, fkAmbienteProcesso) {
     return database.executar(instrucaoSql);
 }
 
+function leituraAtual(fkSensorAmbiente, fkAmbienteProcesso) {
+    var instrucaoSql = `
+    select l.sensorTemperatura as 'Temperatura',
+        l.sensorUmidade as 'Umidade',
+        date_format(l.dataHora, '%H:%i') as 'Horario',
+        date_format(l.dataHora, '%Y-%m-%d %H:%i:%s') as 'DataHora',
+        timestampdiff(minute, l.dataHora, now()) as 'MinutosAtras',
+        a.temperaturaMin as 'TemperaturaMin',
+        a.temperaturaMax as 'TemperaturaMax',
+        a.umidadeMin as 'UmidadeMin',
+        a.umidadeMax as 'UmidadeMax'
+    from leituraSensor as l
+    join ambienteProcesso as a on l.fkAmbienteProcesso = a.idAmbienteProcesso
+    where l.fkAmbienteProcesso = ${fkAmbienteProcesso}
+        and l.fkSensorAmbiente = ${fkSensorAmbiente}
+    order by l.dataHora desc
+    limit 1;`
+
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
+}
+
 module.exports = {
     filtros,
     ultimaLeitura,
+    leituraAtual,
     grafico,
     graficoPeriodo,
     alertas,
