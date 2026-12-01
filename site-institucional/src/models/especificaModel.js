@@ -55,14 +55,14 @@ function kpi4(fkSensorAmbiente, fkAmbienteProcesso) {
     select
 sum(
 				case
-					when l.sensorTemperatura < a.temperaturaMin or l.sensorTemperatura > a.temperaturaMax
+					when round(l.sensorTemperatura, 1) < a.temperaturaMin or round(l.sensorTemperatura, 1) > a.temperaturaMax
 					then 1
 					else 0
 				end
 			)
 			+ sum(
 				case
-					when l.sensorUmidade < a.umidadeMin or l.sensorUmidade > a.umidadeMax
+					when round(l.sensorUmidade, 1) < a.umidadeMin or round(l.sensorUmidade, 1) > a.umidadeMax
 					then 1
 					else 0
 				end
@@ -78,24 +78,44 @@ from leituraSensor as l
     return database.executar(instrucaoSql);
 }
 
+function segundosDoIntervalo(horas) {
+    return Math.round(horas * 3600 / 360);
+}
+
+function segundosDoIntervaloPeriodo(inicio, fim) {
+    var dias = Math.round((new Date(fim) - new Date(inicio)) / 86400000) + 1;
+    return dias <= 1 ? 240 : 3600;
+}
+
+function inicioDoPeriodo(horas) {
+    var segundos = segundosDoIntervalo(horas);
+    return `from_unixtime(floor(unix_timestamp(now() - interval ${horas} hour) / ${segundos}) * ${segundos})`;
+}
+
+function intervaloDaLeitura(segundos) {
+    return `date_format(from_unixtime(floor(unix_timestamp(l.dataHora) / ${segundos}) * ${segundos}), '%Y-%m-%d %H:%i')`;
+}
+
 // KPI 5 - desvio de temperatura
-// Uma linha por hora: a hora atual e as (horas - 1) anteriores, exatamente N horas.
-// Horas sem leitura não aparecem; o front completa pelo campo 'DataHora'.
+// Uma linha por intervalo com leitura (360 por período): média, menor e maior valor (arredondados como na tela).
+// Intervalos sem leitura não aparecem; o front posiciona pelo campo 'DataHora'.
 
 function kpi5(fkSensorAmbiente, fkAmbienteProcesso, horas) {
+    var intervalo = intervaloDaLeitura(segundosDoIntervalo(horas));
     var instrucaoSql = `
-    select date_format(min(l.dataHora), '%H:00') as 'Horario',
-        date_format(min(l.dataHora), '%Y-%m-%d %H:00') as 'DataHora',
+    select ${intervalo} as 'DataHora',
         round(avg(l.sensorTemperatura), 1) as 'Temperatura',
+        round(min(l.sensorTemperatura), 1) as 'TemperaturaMenor',
+        round(max(l.sensorTemperatura), 1) as 'TemperaturaMaior',
         max(a.temperaturaMin) as 'Minimo',
         max(a.temperaturaMax) as 'Maximo'
     from leituraSensor as l
         join ambienteProcesso as a on l.fkAmbienteProcesso = a.idAmbienteProcesso
     where l.fkAmbienteProcesso = ${fkAmbienteProcesso}
         and l.fkSensorAmbiente = ${fkSensorAmbiente}
-        and l.dataHora >= date_format(now() - interval ${horas - 1} hour, '%Y-%m-%d %H:00:00')
-    group by date_format(l.dataHora, '%Y-%m-%d %H')
-    order by min(l.dataHora);`
+        and l.dataHora >= ${inicioDoPeriodo(horas)}
+    group by ${intervalo}
+    order by ${intervalo};`
 
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(instrucaoSql);
@@ -104,19 +124,21 @@ function kpi5(fkSensorAmbiente, fkAmbienteProcesso, horas) {
 // KPI 6 - desvio de umidade
 
 function kpi6(fkSensorAmbiente, fkAmbienteProcesso, horas) {
+    var intervalo = intervaloDaLeitura(segundosDoIntervalo(horas));
     var instrucaoSql = `
-    select date_format(min(l.dataHora), '%H:00') as 'Horario',
-        date_format(min(l.dataHora), '%Y-%m-%d %H:00') as 'DataHora',
+    select ${intervalo} as 'DataHora',
         round(avg(l.sensorUmidade), 1) as 'Umidade',
+        round(min(l.sensorUmidade), 1) as 'UmidadeMenor',
+        round(max(l.sensorUmidade), 1) as 'UmidadeMaior',
         max(a.umidadeMin) as 'Minimo',
         max(a.umidadeMax) as 'Maximo'
     from leituraSensor as l
         join ambienteProcesso as a on l.fkAmbienteProcesso = a.idAmbienteProcesso
     where l.fkAmbienteProcesso = ${fkAmbienteProcesso}
         and l.fkSensorAmbiente = ${fkSensorAmbiente}
-        and l.dataHora >= date_format(now() - interval ${horas - 1} hour, '%Y-%m-%d %H:00:00')
-    group by date_format(l.dataHora, '%Y-%m-%d %H')
-    order by min(l.dataHora);`
+        and l.dataHora >= ${inicioDoPeriodo(horas)}
+    group by ${intervalo}
+    order by ${intervalo};`
 
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(instrucaoSql);
@@ -126,10 +148,12 @@ function kpi6(fkSensorAmbiente, fkAmbienteProcesso, horas) {
 // Do início do dia 'inicio' até o fim do dia 'fim' (dias inteiros, igual ao filtro do front)
 
 function kpi5Periodo(fkSensorAmbiente, fkAmbienteProcesso, inicio, fim) {
+    var intervalo = intervaloDaLeitura(segundosDoIntervaloPeriodo(inicio, fim));
     var instrucaoSql = `
-    select date_format(min(l.dataHora), '%H:00') as 'Horario',
-        date_format(min(l.dataHora), '%Y-%m-%d %H:00') as 'DataHora',
+    select ${intervalo} as 'DataHora',
         round(avg(l.sensorTemperatura), 1) as 'Temperatura',
+        round(min(l.sensorTemperatura), 1) as 'TemperaturaMenor',
+        round(max(l.sensorTemperatura), 1) as 'TemperaturaMaior',
         max(a.temperaturaMin) as 'Minimo',
         max(a.temperaturaMax) as 'Maximo'
     from leituraSensor as l
@@ -138,8 +162,8 @@ function kpi5Periodo(fkSensorAmbiente, fkAmbienteProcesso, inicio, fim) {
         and l.fkSensorAmbiente = ${fkSensorAmbiente}
         and l.dataHora >= '${inicio}'
         and l.dataHora < '${fim}' + interval 1 day
-    group by date_format(l.dataHora, '%Y-%m-%d %H')
-    order by min(l.dataHora);`
+    group by ${intervalo}
+    order by ${intervalo};`
 
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(instrucaoSql);
@@ -148,10 +172,12 @@ function kpi5Periodo(fkSensorAmbiente, fkAmbienteProcesso, inicio, fim) {
 // KPI 6 - desvio de umidade (período personalizado)
 
 function kpi6Periodo(fkSensorAmbiente, fkAmbienteProcesso, inicio, fim) {
+    var intervalo = intervaloDaLeitura(segundosDoIntervaloPeriodo(inicio, fim));
     var instrucaoSql = `
-    select date_format(min(l.dataHora), '%H:00') as 'Horario',
-        date_format(min(l.dataHora), '%Y-%m-%d %H:00') as 'DataHora',
+    select ${intervalo} as 'DataHora',
         round(avg(l.sensorUmidade), 1) as 'Umidade',
+        round(min(l.sensorUmidade), 1) as 'UmidadeMenor',
+        round(max(l.sensorUmidade), 1) as 'UmidadeMaior',
         max(a.umidadeMin) as 'Minimo',
         max(a.umidadeMax) as 'Maximo'
     from leituraSensor as l
@@ -160,23 +186,26 @@ function kpi6Periodo(fkSensorAmbiente, fkAmbienteProcesso, inicio, fim) {
         and l.fkSensorAmbiente = ${fkSensorAmbiente}
         and l.dataHora >= '${inicio}'
         and l.dataHora < '${fim}' + interval 1 day
-    group by date_format(l.dataHora, '%Y-%m-%d %H')
-    order by min(l.dataHora);`
+    group by ${intervalo}
+    order by ${intervalo};`
 
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(instrucaoSql);
 }
 
-// Gráfico - temperatura e umidade por hora
-// Uma linha por hora (mesmo período da KPI 5/6), com as duas faixas ideais do ambiente.
-// Horas sem leitura não aparecem; o front posiciona pelo campo 'DataHora'.
+// Gráfico - temperatura e umidade por intervalo (mesmo período e intervalos da KPI 5/6),
+// com as duas faixas ideais do ambiente. Intervalos sem leitura não aparecem.
 
 function grafico(fkSensorAmbiente, fkAmbienteProcesso, horas) {
+    var intervalo = intervaloDaLeitura(segundosDoIntervalo(horas));
     var instrucaoSql = `
-    select date_format(min(l.dataHora), '%H:00') as 'Horario',
-        date_format(min(l.dataHora), '%Y-%m-%d %H:00') as 'DataHora',
+    select ${intervalo} as 'DataHora',
         round(avg(l.sensorTemperatura), 1) as 'Temperatura',
+        round(min(l.sensorTemperatura), 1) as 'TemperaturaMenor',
+        round(max(l.sensorTemperatura), 1) as 'TemperaturaMaior',
         round(avg(l.sensorUmidade), 1) as 'Umidade',
+        round(min(l.sensorUmidade), 1) as 'UmidadeMenor',
+        round(max(l.sensorUmidade), 1) as 'UmidadeMaior',
         max(a.temperaturaMin) as 'TemperaturaMinima',
         max(a.temperaturaMax) as 'TemperaturaMaxima',
         max(a.umidadeMin) as 'UmidadeMinima',
@@ -185,22 +214,26 @@ function grafico(fkSensorAmbiente, fkAmbienteProcesso, horas) {
         join ambienteProcesso as a on l.fkAmbienteProcesso = a.idAmbienteProcesso
     where l.fkAmbienteProcesso = ${fkAmbienteProcesso}
         and l.fkSensorAmbiente = ${fkSensorAmbiente}
-        and l.dataHora >= date_format(now() - interval ${horas - 1} hour, '%Y-%m-%d %H:00:00')
-    group by date_format(l.dataHora, '%Y-%m-%d %H')
-    order by min(l.dataHora);`
+        and l.dataHora >= ${inicioDoPeriodo(horas)}
+    group by ${intervalo}
+    order by ${intervalo};`
 
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(instrucaoSql);
 }
 
-// Gráfico - temperatura e umidade por hora (período personalizado)
+// Gráfico - temperatura e umidade por intervalo (período personalizado)
 
 function graficoPeriodo(fkSensorAmbiente, fkAmbienteProcesso, inicio, fim) {
+    var intervalo = intervaloDaLeitura(segundosDoIntervaloPeriodo(inicio, fim));
     var instrucaoSql = `
-    select date_format(min(l.dataHora), '%H:00') as 'Horario',
-        date_format(min(l.dataHora), '%Y-%m-%d %H:00') as 'DataHora',
+    select ${intervalo} as 'DataHora',
         round(avg(l.sensorTemperatura), 1) as 'Temperatura',
+        round(min(l.sensorTemperatura), 1) as 'TemperaturaMenor',
+        round(max(l.sensorTemperatura), 1) as 'TemperaturaMaior',
         round(avg(l.sensorUmidade), 1) as 'Umidade',
+        round(min(l.sensorUmidade), 1) as 'UmidadeMenor',
+        round(max(l.sensorUmidade), 1) as 'UmidadeMaior',
         max(a.temperaturaMin) as 'TemperaturaMinima',
         max(a.temperaturaMax) as 'TemperaturaMaxima',
         max(a.umidadeMin) as 'UmidadeMinima',
@@ -211,8 +244,8 @@ function graficoPeriodo(fkSensorAmbiente, fkAmbienteProcesso, inicio, fim) {
         and l.fkSensorAmbiente = ${fkSensorAmbiente}
         and l.dataHora >= '${inicio}'
         and l.dataHora < '${fim}' + interval 1 day
-    group by date_format(l.dataHora, '%Y-%m-%d %H')
-    order by min(l.dataHora);`
+    group by ${intervalo}
+    order by ${intervalo};`
 
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
     return database.executar(instrucaoSql);
@@ -236,7 +269,7 @@ function alertas(fkSensorAmbiente, fkAmbienteProcesso, horas) {
         join ambienteProcesso as a on l.fkAmbienteProcesso = a.idAmbienteProcesso
     where l.fkAmbienteProcesso = ${fkAmbienteProcesso}
         and l.fkSensorAmbiente = ${fkSensorAmbiente}
-        and l.dataHora >= date_format(now() - interval ${horas - 1} hour, '%Y-%m-%d %H:00:00')
+        and l.dataHora >= ${inicioDoPeriodo(horas)}
         and (round(l.sensorTemperatura, 1) < a.temperaturaMin or round(l.sensorTemperatura, 1) > a.temperaturaMax)
     union all
     select 'Umidade' as 'Tipo',
@@ -248,7 +281,7 @@ function alertas(fkSensorAmbiente, fkAmbienteProcesso, horas) {
         join ambienteProcesso as a on l.fkAmbienteProcesso = a.idAmbienteProcesso
     where l.fkAmbienteProcesso = ${fkAmbienteProcesso}
         and l.fkSensorAmbiente = ${fkSensorAmbiente}
-        and l.dataHora >= date_format(now() - interval ${horas - 1} hour, '%Y-%m-%d %H:00:00')
+        and l.dataHora >= ${inicioDoPeriodo(horas)}
         and (round(l.sensorUmidade, 1) < a.umidadeMin or round(l.sensorUmidade, 1) > a.umidadeMax)
     ) as alerta
     order by DataHora desc
@@ -344,8 +377,8 @@ function alertaUltimasLeituras(fkCliente, fkEmpresa) {
         date_format(max(case when fora = 1 then dataHora end), '%Y-%m-%d %H:%i:%s') as 'UltimaForaFaixa'
     from (
         select a.idAmbienteProcesso, l.fkSensorAmbiente as idSensorAmbiente, l.dataHora,
-            case when l.sensorTemperatura < a.temperaturaMin or l.sensorTemperatura > a.temperaturaMax
-                    or l.sensorUmidade < a.umidadeMin or l.sensorUmidade > a.umidadeMax
+            case when round(l.sensorTemperatura, 1) < a.temperaturaMin or round(l.sensorTemperatura, 1) > a.temperaturaMax
+                    or round(l.sensorUmidade, 1) < a.umidadeMin or round(l.sensorUmidade, 1) > a.umidadeMax
                 then 1 else 0 end as fora,
             row_number() over (partition by l.fkSensorAmbiente, l.fkAmbienteProcesso order by l.dataHora desc) as posicao
         from leituraSensor as l

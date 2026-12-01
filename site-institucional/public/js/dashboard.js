@@ -1,7 +1,38 @@
 // Os gráficos começam vazios: os dados e a faixa ideal vêm da API (rota /especifica/grafico)
-// datasets: 0 = mínimo da faixa, 1 = máximo da faixa (sombreado), 2 = leituras por hora
-// spanGaps: hora sem leitura não tem ponto, a linha só liga as leituras vizinhas
+// datasets: 0 = mínimo da faixa, 1 = máximo da faixa (sombreado), 2 = leituras por intervalo
+// spanGaps + segment: a linha liga lacunas de até 10 min e é interrompida em lacunas maiores (sensor parado)
 // suggestedMin/Max: escala de sempre, mas abre se uma leitura passar dela
+let lacunaMaxima = 1;
+
+function corDoTrecho(contexto) {
+  return contexto.p1DataIndex - contexto.p0DataIndex > lacunaMaxima ? 'transparent' : undefined;
+}
+
+function raioDoPonto(contexto) {
+  let dados = contexto.dataset.data;
+  let i = contexto.dataIndex;
+  if (dados[i] == null) {
+    return 0;
+  }
+
+  let ultimo = true;
+  let vizinho = false;
+  for (let j = i + 1; j < dados.length; j++) {
+    if (dados[j] != null) {
+      ultimo = false;
+      vizinho = j - i <= lacunaMaxima;
+      break;
+    }
+  }
+  for (let j = i - 1; j >= 0; j--) {
+    if (dados[j] != null) {
+      vizinho = vizinho || i - j <= lacunaMaxima;
+      break;
+    }
+  }
+  return ultimo || !vizinho ? 3 : 0;
+}
+
 // Temperatura
 let chartTemperatura = new Chart(graficoTemperatura, {
   type: 'line',
@@ -10,7 +41,7 @@ let chartTemperatura = new Chart(graficoTemperatura, {
     datasets: [
       { data: [], borderWidth: 0, pointRadius: 0 },
       { data: [], borderWidth: 0, pointRadius: 0, fill: '-1', backgroundColor: 'rgba(46, 139, 92, 0.1)' },
-      { data: [], borderColor: '#173f73', tension: 0.3, spanGaps: true }
+      { data: [], borderColor: '#173f73', tension: 0.3, pointRadius: raioDoPonto, spanGaps: true, segment: { borderColor: corDoTrecho } }
     ]
   },
   options: {
@@ -31,7 +62,7 @@ let chartUmidade = new Chart(graficoUmidade, {
     datasets: [
       { data: [], borderWidth: 0, pointRadius: 0 },
       { data: [], borderWidth: 0, pointRadius: 0, fill: '-1', backgroundColor: 'rgba(46, 139, 92, 0.1)' },
-      { data: [], borderColor: '#209598', tension: 0.3, spanGaps: true }
+      { data: [], borderColor: '#209598', tension: 0.3, pointRadius: raioDoPonto, spanGaps: true, segment: { borderColor: corDoTrecho } }
     ]
   },
   options: {
@@ -46,129 +77,108 @@ let chartUmidade = new Chart(graficoUmidade, {
 
 // ===== Desvios da faixa ideal =====
 
-// Percorre as leituras e junta as que ficaram fora da faixa em sequência.
-// lado: 1 = acima do máximo, -1 = abaixo do mínimo
-function acharDesvios(valores, minimo, maximo) {
+function segundosDoIntervalo(periodo) {
+  if (periodo == 'Personalizado') {
+    return input_inicio.value == input_fim.value ? 240 : 3600;
+  }
+  return Math.round(Number(periodo) * 3600 / 360);
+}
+
+function montarPeriodo(periodo, comDia) {
+  let segundos = segundosDoIntervalo(periodo);
+  let agora = Date.now() / 1000;
+  let inicio = Math.floor((agora - Number(periodo) * 3600) / segundos) * segundos;
+  let fim = agora;
+
+  if (periodo == 'Personalizado') {
+    inicio = new Date(input_inicio.value + 'T00:00:00').getTime() / 1000;
+    fim = Math.min(new Date(input_fim.value + 'T00:00:00').getTime() / 1000 + 86400, agora);
+  }
+
+  return {
+    inicio: inicio,
+    segundos: segundos,
+    total: Math.max(1, Math.ceil((fim - inicio) / segundos)),
+    comDia: comDia
+  };
+}
+
+function rotuloDaPosicao(periodo, posicao) {
+  let d = new Date((periodo.inicio + posicao * periodo.segundos) * 1000);
+  let hora = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  if (periodo.comDia) {
+    hora = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + hora;
+  }
+  return hora;
+}
+
+function posicionarIntervalos(dados, periodo) {
+  let rotulos = [];
+  let linhas = [];
+
+  for (let i = 0; i < periodo.total; i++) {
+    rotulos.push(rotuloDaPosicao(periodo, i));
+    linhas.push(null);
+  }
+
+  for (let i = 0; i < dados.length; i++) {
+    let segundos = new Date(dados[i].DataHora.replace(' ', 'T') + ':00').getTime() / 1000;
+    let posicao = Math.round((segundos - periodo.inicio) / periodo.segundos);
+    if (posicao >= 0 && posicao < periodo.total) {
+      linhas[posicao] = dados[i];
+    }
+  }
+
+  return { rotulos: rotulos, linhas: linhas };
+}
+
+function ladoDoIntervalo(linha, campo, minimo, maximo) {
+  if (linha == null) {
+    return null;
+  }
+  let acima = Number(linha[campo + 'Maior']) - maximo;
+  let abaixo = minimo - Number(linha[campo + 'Menor']);
+
+  if (acima <= 0 && abaixo <= 0) {
+    return 0;
+  }
+  return acima >= abaixo ? 1 : -1;
+}
+
+function valorDoIntervalo(linha, campo, minimo, maximo) {
+  let lado = ladoDoIntervalo(linha, campo, minimo, maximo);
+
+  if (lado == null) {
+    return null;
+  }
+  if (lado == 1) {
+    return Number(linha[campo + 'Maior']);
+  }
+  if (lado == -1) {
+    return Number(linha[campo + 'Menor']);
+  }
+  return Number(linha[campo]);
+}
+
+function acharDesvios(lados) {
   let trechos = [];
   let atual = null;
 
-  for (let i = 0; i < valores.length; i++) {
-    let lado = 0;
-    if (valores[i] > maximo) lado = 1;
-    if (valores[i] < minimo) lado = -1;
+  for (let i = 0; i < lados.length; i++) {
+    let lado = lados[i];
 
     if (atual != null && atual.lado == lado) {
-      atual.fim = i;                       // continua o mesmo trecho
+      atual.fim = i;
     } else {
       atual = null;
-      if (lado != 0) {                     // trecho novo
+      if (lado == 1 || lado == -1) {
         atual = { inicio: i, fim: i, lado: lado };
         trechos.push(atual);
       }
     }
   }
 
-    // Descobre momento q a linha cruzou o limite, entre as duas leituras
-  for (let i = 0; i < trechos.length; i++) {
-    let t = trechos[i];
-    let limite = t.lado == 1 ? maximo : minimo;
-
-    if (t.inicio > 0) {                    // cruzou entre a leitura anterior e a primeira fora
-      let antes = valores[t.inicio - 1];
-      let depois = valores[t.inicio];
-      t.inicio = (t.inicio - 1) + (limite - antes) / (depois - antes);
-    }
-    if (t.fim < valores.length - 1) {      // voltou entre a última fora e a próxima
-      let antes = valores[t.fim];
-      let depois = valores[t.fim + 1];
-      t.fim = t.fim + (limite - antes) / (depois - antes);
-    }
-  }
-
   return trechos;
-}
-
-// Transforma posição fracionada em horário (ex.: 6.52 com rótulo "15:00" -> "15:31")
-function horaNaPosicao(rotulos, posicao) {
-  let i = Math.floor(posicao);
-  let minutos = Math.round((posicao - i) * 60);
-
-  if (minutos == 60) {                     // arredondou para a hora seguinte
-    i++;
-    minutos = 0;
-  }
-  if (i > rotulos.length - 1) {
-    i = rotulos.length - 1;
-  }
-  if (minutos == 0) {
-    return rotulos[i];
-  }
-
-  // rótulo pode ser "15:00" ou "12/10 15:00" - separa a data da hora
-  let partes = rotulos[i].split(' ');
-  let hora = partes.pop().split(':');
-  let minutosTotais = Number(hora[1]) + minutos;
-  let texto = hora[0] + ':' + String(minutosTotais).padStart(2, '0');
-
-  return partes.length > 0 ? partes[0] + ' ' + texto : texto;
-}
-
-// As rotas por hora (kpi5/kpi6 e grafico) não devolvem as horas sem leitura.
-// Monta uma posição por hora, da primeira à última leitura; hora sem leitura fica null.
-// campo: 'Temperatura' ou 'Umidade'. comDia: rótulo "12/10 15:00" (período personalizado)
-function posicionarHoras(resposta, campo, comDia) {
-  let rotulos = [];
-  let valores = [];
-  if (resposta.length == 0) {
-    return { rotulos: rotulos, valores: valores };
-  }
-
-  let umaHora = 60 * 60 * 1000;
-  // "2026-11-30 09:00" -> data local
-  let paraData = function (dataHora) {
-    return new Date(dataHora.replace(' ', 'T') + ':00');
-  };
-  let inicio = paraData(resposta[0].DataHora);
-  let fim = paraData(resposta[resposta.length - 1].DataHora);
-  let total = Math.round((fim - inicio) / umaHora) + 1;
-
-  for (let i = 0; i < total; i++) {
-    let d = new Date(inicio.getTime() + i * umaHora);
-    let hora = String(d.getHours()).padStart(2, '0') + ':00';
-    if (comDia) {
-      hora = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + hora;
-    }
-    rotulos.push(hora);
-    valores.push(null);
-  }
-
-  // encaixa cada leitura na posição da sua hora
-  for (let i = 0; i < resposta.length; i++) {
-    let posicao = Math.round((paraData(resposta[i].DataHora) - inicio) / umaHora);
-    valores[posicao] = Number(resposta[i][campo]);
-  }
-
-  return { rotulos: rotulos, valores: valores };
-}
-
-// Igual ao posicionarHoras, mas preenche as horas sem leitura com a reta entre a
-// leitura anterior e a próxima. Usado nos desvios, que contam 1 posição = 1 hora.
-function completarHoras(resposta, campo, comDia) {
-  let periodo = posicionarHoras(resposta, campo, comDia);
-  let valores = periodo.valores;
-
-  let anterior = 0;
-  for (let i = 1; i < valores.length; i++) {
-    if (valores[i] != null) {
-      for (let j = anterior + 1; j < i; j++) {
-        let valor = valores[anterior] + (valores[i] - valores[anterior]) * (j - anterior) / (i - anterior);
-        valores[j] = Math.round(valor * 10) / 10;
-      }
-      anterior = i;
-    }
-  }
-
-  return periodo;
 }
 
 // 100 minutos -> "1 h 40 min" (número grande e a unidade pequena)
@@ -185,54 +195,59 @@ function valorDuracao(minutos) {
   }
 }
 
-function montarKpiDesvio(nome, valores, rotulos, minimo, maximo, limite) {
-  let total = valores.length;
-  if (total == 0) {
-    return;
+function montarKpiDesvio(nome, campo, dados, periodo, limite) {
+  let minimo = Number(dados[0].Minimo);
+  let maximo = Number(dados[0].Maximo);
+  let intervalos = posicionarIntervalos(dados, periodo);
+  let total = periodo.total;
+  let lados = [];
+  let comLeitura = 0;
+
+  for (let i = 0; i < total; i++) {
+    lados.push(ladoDoIntervalo(intervalos.linhas[i], campo, minimo, maximo));
+    if (lados[i] != null) {
+      comLeitura++;
+    }
   }
 
-  let trechos = acharDesvios(valores, minimo, maximo);
-  let intervalos = Math.max(total - 1, 1);   // espaços entre a 1ª e a última leitura
-  let minutosFora = 0;
+  let trechos = acharDesvios(lados);
+  let intervalosFora = 0;
   let selos = '';
   let linha = '';
 
   for (let i = 0; i < trechos.length; i++) {
     let t = trechos[i];
-    minutosFora += (t.fim - t.inicio) * 60;  // 1 posição = 1 hora
+    let tamanho = t.fim - t.inicio + 1;
+    intervalosFora += tamanho;
 
     let seta = t.lado == 1 ? '↑' : '↓';
     let classe = t.lado == 1 ? 'acima' : 'abaixo';
-    let horaInicio = horaNaPosicao(rotulos, t.inicio);
-    let horaFim = horaNaPosicao(rotulos, t.fim);
-    let horario = horaInicio == horaFim ? horaInicio : horaInicio + '–' + horaFim;
+    let horario = rotuloDaPosicao(periodo, t.inicio) + '–' + rotuloDaPosicao(periodo, t.fim + 1);
 
-    // mostra no máximo 2 selos, o resto vira "+N"
-    if (i < 1) {
+    if (i == 0) {
       selos += `<span class="dashboard-badge desvio-${classe}">${seta} ${horario}</span>`;
     }
-    // trecho colorido na linha do tempo, em % da largura
-    linha += `<div class="desvio-trecho trecho-${classe}" style="left: ${t.inicio / intervalos * 100}%; width: ${(t.fim - t.inicio) / intervalos * 100}%"></div>`;
+    linha += `<div class="desvio-trecho trecho-${classe}" style="left: ${t.inicio / total * 100}%; width: ${tamanho / total * 100}%"></div>`;
   }
 
-  if (trechos.length > 2) {
-    selos += `<span class="dashboard-badge desvio-acima">+${trechos.length - 2}</span>`;
+  if (trechos.length > 1) {
+    selos += `<span class="dashboard-badge desvio-acima">+${trechos.length - 1}</span>`;
   }
   if (trechos.length == 0) {
     selos = '<span class="dashboard-badge dashboard-ok">✓ Sem desvios</span>';
   }
 
-  minutosFora = Math.round(minutosFora);
-  let porcentagem = (minutosFora / (intervalos * 60) * 100).toFixed(1).replace('.', ',');
+  let minutosFora = Math.round(intervalosFora * periodo.segundos / 60);
+  let porcentagem = (comLeitura > 0 ? intervalosFora / comLeitura * 100 : 0).toFixed(1).replace('.', ',');
 
   document.getElementById('span_valor_' + nome).innerHTML = valorDuracao(minutosFora);
-  document.getElementById('span_info_' + nome).innerHTML = `${limite} · ${porcentagem}% do período`;
+  document.getElementById('span_info_' + nome).innerHTML = `${limite} · ${porcentagem}% do período medido`;
   document.getElementById('div_selos_' + nome).innerHTML = selos;
   document.getElementById('div_linha_' + nome).innerHTML = linha;
   document.getElementById('div_horas_' + nome).innerHTML = `
-    <span>${rotulos[0]}</span>
-    <span>${rotulos[Math.floor(total / 2)]}</span>
-    <span>${rotulos[total - 1]}</span>
+    <span>${rotuloDaPosicao(periodo, 0)}</span>
+    <span>${rotuloDaPosicao(periodo, Math.floor(total / 2))}</span>
+    <span>${rotuloDaPosicao(periodo, total)}</span>
   `;
 }
 
@@ -271,7 +286,7 @@ function buscarDados(rota, busca) {
 
 // Busca um desvio na API e monta o card
 // nome: 'temperatura' ou 'umidade'. campo: coluna da resposta ('Temperatura' ou 'Umidade')
-function carregarDesvio(nome, campo, rota, unidade, comDia, busca) {
+function carregarDesvio(nome, campo, rota, unidade, periodo, busca) {
   buscarDados(rota, busca)
     .then(function (dados) {
       if (dados == null) {
@@ -281,12 +296,10 @@ function carregarDesvio(nome, campo, rota, unidade, comDia, busca) {
         limparKpiDesvio(nome, 'Sem leituras no período');
         return;
       }
-      // a API não manda as horas sem leitura: completa antes de montar o card
-      let periodo = completarHoras(dados, campo, comDia);
       let minimo = Number(dados[0].Minimo);
       let maximo = Number(dados[0].Maximo);
 
-      montarKpiDesvio(nome, periodo.valores, periodo.rotulos, minimo, maximo, 'Ideal ' + minimo + ' a ' + maximo + unidade);
+      montarKpiDesvio(nome, campo, dados, periodo, 'Ideal ' + minimo + ' a ' + maximo + unidade);
     })
     .catch(function (erro) {
       console.log(erro);
@@ -296,19 +309,19 @@ function carregarDesvio(nome, campo, rota, unidade, comDia, busca) {
     });
 }
 
-// Busca as médias por hora e monta os dois gráficos
-function carregarGraficos(rota, comDia, busca) {
+// Busca os intervalos do período e monta os dois gráficos
+function carregarGraficos(rota, periodo, busca) {
   buscarDados(rota, busca)
     .then(function (dados) {
       if (dados == null) {
         return;
       }
-      atualizarGraficos(dados, comDia);
+      atualizarGraficos(dados, periodo);
     })
     .catch(function (erro) {
       console.log(erro);
       if (busca == buscaDashboard) {
-        atualizarGraficos([], comDia);
+        atualizarGraficos([], periodo);
       }
     });
 }
@@ -344,6 +357,8 @@ function carregarDashboard() {
     comDia = true;                         // vários dias: rótulo "12/10 15:00"
   }
 
+  let intervalos = montarPeriodo(select_periodo.value, comDia);
+
   buscaDashboard++;
   let busca = buscaDashboard;
 
@@ -355,7 +370,7 @@ function carregarDashboard() {
     mostrarUltimaLeitura('--', false);
     limparKpiDesvio('temperatura', 'Selecione uma câmara com sensor');
     limparKpiDesvio('umidade', 'Selecione uma câmara com sensor');
-    atualizarGraficos([], comDia);
+    atualizarGraficos([], intervalos);
     limparAlertas('Selecione uma câmara com sensor.');
     return;
   }
@@ -370,9 +385,9 @@ function carregarDashboard() {
   carregarQuantidadeAlertas('/especifica/kpi4/' + ids, busca);
   carregarUltimaLeitura('/especifica/ultimaLeitura/' + ids, busca);
 
-  carregarDesvio('temperatura', 'Temperatura', '/especifica/kpi5/' + filtro, ' °C', comDia, busca);
-  carregarDesvio('umidade', 'Umidade', '/especifica/kpi6/' + filtro, '%', comDia, busca);
-  carregarGraficos('/especifica/grafico/' + filtro, comDia, busca);
+  carregarDesvio('temperatura', 'Temperatura', '/especifica/kpi5/' + filtro, ' °C', intervalos, busca);
+  carregarDesvio('umidade', 'Umidade', '/especifica/kpi6/' + filtro, '%', intervalos, busca);
+  carregarGraficos('/especifica/grafico/' + filtro, intervalos, busca);
   carregarAlertas('/especifica/alertas/' + filtro, comDia, busca);
 }
 
@@ -383,6 +398,7 @@ function carregarDashboard() {
 // Selo do card atual: dentro, acima ou abaixo da faixa ideal da câmara
 function mostrarSeloFaixa(id, valor, minimo, maximo) {
   let selo = document.getElementById(id);
+  valor = Math.round(valor * 10) / 10;
 
   if (valor > maximo) {
     selo.className = 'dashboard-badge dashboard-bad';
@@ -567,23 +583,43 @@ function atualizarAlertas(dados, comDia) {
 }
 
 // Troca os dados dos gráficos de temperatura e umidade com a resposta da API
-// (uma linha por hora com Temperatura, Umidade e as faixas ideais). Lista vazia limpa os gráficos.
-function atualizarGraficos(dados, comDia) {
-  let temperatura = posicionarHoras(dados, 'Temperatura', comDia);
-  let umidade = posicionarHoras(dados, 'Umidade', comDia);
-  let total = temperatura.rotulos.length;
-  let faixa = dados.length > 0 ? dados[0] : null;
+// (uma linha por intervalo com leitura). O eixo vai do começo do período até agora, mesmo sem leituras.
+function atualizarGraficos(dados, periodo) {
+  let intervalos = posicionarIntervalos(dados, periodo);
+  let total = periodo.total;
+  let camara = camarasDoBanco[select_camara.value];
+  lacunaMaxima = Math.max(1, Math.round(600 / periodo.segundos));
+  let faixa = null;
 
-  chartTemperatura.data.labels = temperatura.rotulos;
-  chartTemperatura.data.datasets[0].data = faixa ? Array(total).fill(Number(faixa.TemperaturaMinima)) : [];
-  chartTemperatura.data.datasets[1].data = faixa ? Array(total).fill(Number(faixa.TemperaturaMaxima)) : [];
-  chartTemperatura.data.datasets[2].data = temperatura.valores;
+  if (dados.length > 0) {
+    faixa = {
+      temperaturaMin: Number(dados[0].TemperaturaMinima),
+      temperaturaMax: Number(dados[0].TemperaturaMaxima),
+      umidadeMin: Number(dados[0].UmidadeMinima),
+      umidadeMax: Number(dados[0].UmidadeMaxima)
+    };
+  } else if (camara) {
+    faixa = camara;
+  }
+
+  let temperaturas = [];
+  let umidades = [];
+  for (let i = 0; i < total; i++) {
+    let linha = intervalos.linhas[i];
+    temperaturas.push(faixa ? valorDoIntervalo(linha, 'Temperatura', faixa.temperaturaMin, faixa.temperaturaMax) : null);
+    umidades.push(faixa ? valorDoIntervalo(linha, 'Umidade', faixa.umidadeMin, faixa.umidadeMax) : null);
+  }
+
+  chartTemperatura.data.labels = intervalos.rotulos;
+  chartTemperatura.data.datasets[0].data = faixa ? Array(total).fill(faixa.temperaturaMin) : [];
+  chartTemperatura.data.datasets[1].data = faixa ? Array(total).fill(faixa.temperaturaMax) : [];
+  chartTemperatura.data.datasets[2].data = temperaturas;
   chartTemperatura.update();
 
-  chartUmidade.data.labels = umidade.rotulos;
-  chartUmidade.data.datasets[0].data = faixa ? Array(total).fill(Number(faixa.UmidadeMinima)) : [];
-  chartUmidade.data.datasets[1].data = faixa ? Array(total).fill(Number(faixa.UmidadeMaxima)) : [];
-  chartUmidade.data.datasets[2].data = umidade.valores;
+  chartUmidade.data.labels = intervalos.rotulos;
+  chartUmidade.data.datasets[0].data = faixa ? Array(total).fill(faixa.umidadeMin) : [];
+  chartUmidade.data.datasets[1].data = faixa ? Array(total).fill(faixa.umidadeMax) : [];
+  chartUmidade.data.datasets[2].data = umidades;
   chartUmidade.update();
 }
 
@@ -623,6 +659,7 @@ function esconderAlertaFaixa() {
 }
 
 function linhaForaDaFaixa(nome, valor, minimo, maximo, unidade, horario) {
+  valor = Math.round(valor * 10) / 10;
   let lado = '';
   if (valor > maximo) lado = 'acima';
   if (valor < minimo) lado = 'abaixo';
