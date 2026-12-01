@@ -61,7 +61,21 @@ let minutosForaOntem = 289;
 
 let limiteSemDados = 120; // segundos sem leitura para considerar o sensor parado (a API também envia)
 
+let dadosCarregados = !sessionStorage.FK_CLIENTE;
+
 // ===== Dados da API =====
+
+function mostrarCarregando() {
+  span_local.textContent = 'Carregando...';
+  select_empresa.innerHTML = '';
+  span_valor_dentro.innerHTML = '--';
+  div_selo_dentro.innerHTML = '';
+  span_valor_tempo.innerHTML = '--';
+  div_selo_tempo.innerHTML = '';
+  span_valor_sensores.innerHTML = '--';
+  div_selo_sensores.innerHTML = '';
+  tbody_camaras.innerHTML = '<tr><td colspan="7">Carregando câmaras...</td></tr>';
+}
 
 // Preenche o select com as empresas do cliente e carrega a empresa atual de quem está logado
 function carregarEmpresas() {
@@ -85,6 +99,7 @@ function carregarEmpresas() {
     })
     .catch(function (erro) {
       console.log(`#ERRO: ${erro}`);
+      carregarDashboard();
     });
 }
 
@@ -102,12 +117,17 @@ function carregarDashboard() {
       camaras = dados.camaras;
       minutosForaOntem = dados.minutosForaOntem;
       limiteSemDados = dados.limiteSemDados;
+      dadosCarregados = true;
       mostrarLocal(dados.local);
       atualizarCards();
       atualizarTabela();
     })
     .catch(function (erro) {
       console.log(`#ERRO: ${erro}`);
+      if (!dadosCarregados) {
+        span_local.textContent = '';
+        tbody_camaras.innerHTML = '<tr><td colspan="7">Erro ao carregar as câmaras.</td></tr>';
+      }
     });
 }
 
@@ -514,16 +534,20 @@ function buscarAlertaUltimasLeituras() {
 }
 
 function remontarTabelaComAlerta() {
+  if (!dadosCarregados) {
+    return;
+  }
   atualizarTabela();
 }
 
-// Primeira carga da tela: o exemplo aparece na hora; com login, os dados do banco substituem
-atualizarCards();
-atualizarTabela();
-buscarAlertaUltimasLeituras();
-
+// Primeira carga da tela: sem login aparece o exemplo; com login, "Carregando..." até chegarem os dados do banco
 if (sessionStorage.FK_CLIENTE) {
+  mostrarCarregando();
   select_empresa.addEventListener('change', carregarDashboard);
   carregarEmpresas();
   setInterval(carregarDashboard, 30000); // atualiza a cada 30 segundos
+} else {
+  atualizarCards();
+  atualizarTabela();
 }
+buscarAlertaUltimasLeituras();
