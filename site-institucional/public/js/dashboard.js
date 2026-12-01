@@ -253,7 +253,7 @@ let buscaDashboard = 0;
 // Busca uma rota da dashboard específica.
 // Resolve com a lista (vazia no 204) ou com null se o filtro já mudou (resposta antiga).
 function buscarDados(rota, busca) {
-  return fetch(rota).then(function (resposta) {
+  return fetch(rota, { cache: 'no-store' }).then(function (resposta) {
     if (busca != buscaDashboard) {
       return null;                         // o filtro mudou, essa resposta não vale mais
     }
@@ -604,7 +604,7 @@ function filtrar() {
 
 
 let minutosLeituraAtual = 10;
-let intervaloLeituraAtual = null;
+let intervaloDashboard = null;
 
 function formatarNumero(valor) {
   return Number(valor).toFixed(1).replace('.', ',');
@@ -702,9 +702,19 @@ function buscarLeituraAtual() {
     });
 }
 
-if (intervaloLeituraAtual == null) {
-  intervaloLeituraAtual = setInterval(buscarLeituraAtual, 60000);
+if (intervaloDashboard == null) {
+  intervaloDashboard = setInterval(function () {
+    carregarDashboard();
+    buscarLeituraAtual();
+  }, 30000);
 }
+
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) {
+    carregarDashboard();
+    buscarLeituraAtual();
+  }
+});
 
 
 // ===== Filtros de câmara e sensor =====

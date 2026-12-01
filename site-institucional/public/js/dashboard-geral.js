@@ -525,5 +525,5 @@ buscarAlertaUltimasLeituras();
 if (sessionStorage.FK_CLIENTE) {
   select_empresa.addEventListener('change', carregarDashboard);
   carregarEmpresas();
-  setInterval(carregarDashboard, 10000); // atualiza a cada 10 segundos
+  setInterval(carregarDashboard, 30000); // atualiza a cada 30 segundos
 }
