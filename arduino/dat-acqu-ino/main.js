@@ -22,6 +22,9 @@ const SERVIDOR_PORTA = 3300;
 // habilita ou desabilita a inserção de dados no banco de dados
 const HABILITAR_OPERACAO_INSERIR = true;
 
+const INTERVALO_INSERCAO_MS = 10000;
+let ultimaInsercao = 0;
+
 // função para comunicação serial
 const serial = async (
     valoresSensorUmidade,
@@ -67,6 +70,11 @@ const serial = async (
         const valores = data.split(';');
         const sensorAnalogicoUmidade = parseFloat(valores[0]);
         const sensorAnalogicoTemp = parseFloat(valores[1]);
+
+        if (isNaN(sensorAnalogicoUmidade) || isNaN(sensorAnalogicoTemp)) {
+            return;
+        }
+
         const ACRESCIMO_SALA_2_UMIDADE = sensorAnalogicoUmidade + 40;
         const ACRESCIMO_SALA_2_TEMPERATURA = sensorAnalogicoTemp + 10;
 
@@ -77,7 +85,8 @@ const serial = async (
         valoresSala2Temperatura.push(ACRESCIMO_SALA_2_TEMPERATURA);
 
         // insere os dados no banco de dados (se habilitado)
-        if (HABILITAR_OPERACAO_INSERIR) {
+        if (HABILITAR_OPERACAO_INSERIR && Date.now() - ultimaInsercao >= INTERVALO_INSERCAO_MS) {
+            ultimaInsercao = Date.now();
 
             await poolBancoDados.execute(
                 'INSERT INTO leituraSensor (sensorUmidade, sensorTemperatura, fkSensorAmbiente, fkAmbienteProcesso, fkSensor) VALUES (?, ?, 1, 1, 1)',
@@ -85,21 +94,23 @@ const serial = async (
             );
             console.log("Valores da Câmara 1: ", sensorAnalogicoUmidade + ", " + sensorAnalogicoTemp);
 
+            const segundos = Date.now() / 1000;
 
-
-            await poolBancoDados.execute(
-                'INSERT INTO leituraSensor (sensorUmidade, sensorTemperatura, fkSensorAmbiente, fkAmbienteProcesso, fkSensor) VALUES (?, ?, 2, 2, 1)',
-                [ACRESCIMO_SALA_2_UMIDADE, ACRESCIMO_SALA_2_TEMPERATURA]
-            );
-            console.log("Valores da Câmara 2: ", ACRESCIMO_SALA_2_UMIDADE + ", " + ACRESCIMO_SALA_2_TEMPERATURA);
-
-            const ACRESCIMO_SALA_3_UMIDADE = sensorAnalogicoUmidade - 60;
-            const ACRESCIMO_SALA_3_TEMPERATURA = (sensorAnalogicoTemp - 30).toFixed(1);
+            const SALA_3_UMIDADE = (90 + 3 * Math.sin(2 * Math.PI * segundos / 28800 + 1) + (Math.random() - 0.5) * 0.6).toFixed(1);
+            const SALA_3_TEMPERATURA = (10 + 1.2 * Math.sin(2 * Math.PI * segundos / 21600) + (Math.random() - 0.5) * 0.3).toFixed(1);
             await poolBancoDados.execute(
                 'INSERT INTO leituraSensor (sensorUmidade, sensorTemperatura, fkSensorAmbiente, fkAmbienteProcesso, fkSensor) VALUES (?, ?, 3, 3, 1)',
-                [ACRESCIMO_SALA_3_UMIDADE, ACRESCIMO_SALA_3_TEMPERATURA]
+                [SALA_3_UMIDADE, SALA_3_TEMPERATURA]
             );
-            console.log("Valores da Câmara 3: ", ACRESCIMO_SALA_3_UMIDADE + ", " + ACRESCIMO_SALA_3_TEMPERATURA);
+            console.log("Valores da Câmara 3: ", SALA_3_UMIDADE + ", " + SALA_3_TEMPERATURA);
+
+            const SALA_4_UMIDADE = (91.5 - 1.5 * Math.sin(2 * Math.PI * segundos / 2400) + (Math.random() - 0.5) * 0.6).toFixed(1);
+            const SALA_4_TEMPERATURA = (9.8 + 0.7 * Math.sin(2 * Math.PI * segundos / 2400) + (Math.random() - 0.5) * 0.2).toFixed(1);
+            await poolBancoDados.execute(
+                'INSERT INTO leituraSensor (sensorUmidade, sensorTemperatura, fkSensorAmbiente, fkAmbienteProcesso, fkSensor) VALUES (?, ?, 4, 4, 1)',
+                [SALA_4_UMIDADE, SALA_4_TEMPERATURA]
+            );
+            console.log("Valores da Câmara 4: ", SALA_4_UMIDADE + ", " + SALA_4_TEMPERATURA);
         }
 
     });
