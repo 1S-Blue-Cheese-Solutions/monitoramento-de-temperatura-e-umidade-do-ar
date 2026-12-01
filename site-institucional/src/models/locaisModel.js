@@ -67,39 +67,6 @@ function cadastrarAmbiente(idEndereco, a) {
   return database.executar(instrucaoSql);
 }
 
-// Apaga as leituras e os sensores dos ambientes que o filtro encontrar e depois os próprios ambientes
-// (o banco não tem ON DELETE CASCADE, então a ordem precisa ser das tabelas filhas para as mães)
-async function excluirAmbientesOnde(filtro) {
-  var ambientes = `SELECT idAmbienteProcesso FROM ambienteProcesso WHERE ${filtro}`;
-
-  await database.executar(`DELETE FROM leituraSensor WHERE fkAmbienteProcesso IN (${ambientes});`);
-  await database.executar(`DELETE FROM sensorAmbiente WHERE fkAmbienteProcesso IN (${ambientes});`);
-  return database.executar(`DELETE FROM ambienteProcesso WHERE ${filtro};`);
-}
-
-function excluirAmbiente(idAmbiente) {
-  return excluirAmbientesOnde(`idAmbienteProcesso = ${idAmbiente}`);
-}
-
-async function excluirEndereco(idEndereco) {
-  await excluirAmbientesOnde(`fkEndereco = ${idEndereco}`);
-  return database.executar(`DELETE FROM endereco WHERE idEndereco = ${idEndereco};`);
-}
-
-// Quantos usuários estão ligados à empresa (com usuário a empresa não pode ser excluída)
-function contarUsuariosEmpresa(idEmpresa) {
-  return database.executar(`SELECT COUNT(*) AS total FROM usuario WHERE fkEmpresa = ${idEmpresa};`);
-}
-
-async function excluirEmpresa(idEmpresa) {
-  var enderecos = `SELECT idEndereco FROM endereco WHERE fkEmpresa = ${idEmpresa}`;
-
-  await excluirAmbientesOnde(`fkEndereco IN (${enderecos})`);
-  await database.executar(`DELETE FROM endereco WHERE fkEmpresa = ${idEmpresa};`);
-  return database.executar(`DELETE FROM empresa WHERE idEmpresa = ${idEmpresa};`);
-}
-
 module.exports = {
-  listar, cadastrarEmpresa, editarEmpresa, cadastrarEndereco, editarEndereco, cadastrarAmbiente,
-  excluirAmbiente, excluirEndereco, contarUsuariosEmpresa, excluirEmpresa
+  listar, cadastrarEmpresa, editarEmpresa, cadastrarEndereco, editarEndereco, cadastrarAmbiente
 };

@@ -45,8 +45,7 @@ function startMeusLocais() {
     })
     .then(function (dados) {
       // só troca o exemplo quando a API devolver pelo menos uma linha;
-      // depois de carregar uma vez, a lista vazia também é mostrada (ex.: excluiu a última empresa)
-      if (dados.length > 0 || locais.length > 0) {
+      if (dados.length > 0) {
         locais = dados;
         mostrarLocais();
       }
@@ -79,10 +78,7 @@ function mostrarLocais() {
     }
     if (linha.idAmbienteProcesso) {
       enderecos.get(linha.idEndereco).push(`
-        <p class="ambiente">
-          <span class="bolinha">●</span> ${linha.nomePrincipal}
-          <button class="btn-excluir-ambiente" title="Excluir ambiente" onclick="excluirAmbiente(${linha.idAmbienteProcesso})">✕</button>
-        </p>`);
+        <p class="ambiente"><span class="bolinha">●</span> ${linha.nomePrincipal}</p>`);
     }
   });
 
@@ -98,7 +94,6 @@ function mostrarLocais() {
         </div>
         <div>
           <button class="btn-link" onclick="abrirEditarEmpresa(${idEmpresa})">Editar empresa</button>
-          <button class="btn-excluir" onclick="excluirEmpresa(${idEmpresa})">Excluir</button>
           <button class="btn-branco" onclick="abrirNovoEndereco(${idEmpresa})">+ Novo endereço</button>
         </div>
       </div>
@@ -131,7 +126,6 @@ function mostrarLocais() {
             </div>
             <div>
               <button class="btn-link" onclick="abrirEditarEndereco(${idEndereco})">Editar</button>
-              <button class="btn-excluir" onclick="excluirEndereco(${idEndereco})">Excluir</button>
             </div>
           </div>
           ${ambientes.join('') || '<p class="vazio">Nenhum ambiente cadastrado.</p>'}
@@ -393,50 +387,6 @@ function salvarAmbiente() {
         div_msg_ambientes.innerHTML = 'Não foi possível salvar o ambiente';
       });
   }
-}
-
-// Pede confirmação, chama a rota DELETE e recarrega a lista
-// (id 0 ou vazio = card de exemplo, não exclui nada no banco)
-function excluir(rota, id, pergunta) {
-  if (!id || !confirm(pergunta)) {
-    return;
-  }
-
-  fetch(`${rota}/${id}`, { method: 'DELETE' })
-    .then(function (resposta) {
-      if (resposta.ok) {
-        startMeusLocais();
-      } else {
-        resposta.text().then(function (texto) {
-          // 409 traz a mensagem do back-end; os outros erros vêm do MySQL
-          alert(resposta.status == 409 ? texto : 'Não foi possível excluir');
-        });
-      }
-    })
-    .catch(function (erro) {
-      console.log(erro);
-      alert('Não foi possível excluir');
-    });
-}
-
-function excluirEmpresa(idEmpresa) {
-  let l = buscarLocal(idEmpresa);
-  excluir('/locais/excluirEmpresa', idEmpresa,
-    `Excluir a empresa "${l ? l.nomeFantasia : ''}"? Todos os endereços, ambientes e leituras dela também serão excluídos.`);
-}
-
-function excluirEndereco(idEndereco) {
-  let en = buscarEndereco(idEndereco);
-  excluir('/locais/excluirEndereco', idEndereco,
-    `Excluir o endereço "${en ? `${en.logradouro}, ${en.numero}` : ''}"? Os ambientes e leituras dele também serão excluídos.`);
-}
-
-function excluirAmbiente(idAmbiente) {
-  let a = locais.find(function (l) {
-    return l.idAmbienteProcesso == idAmbiente;
-  });
-  excluir('/locais/excluirAmbiente', idAmbiente,
-    `Excluir o ambiente "${a ? a.nomePrincipal : ''}"? As leituras dele também serão excluídas.`);
 }
 
 startMeusLocais();
