@@ -603,7 +603,6 @@ function filtrar() {
 }
 
 
-let minutosLeituraAtual = 10;
 let intervaloDashboard = null;
 
 function formatarNumero(valor) {
@@ -633,11 +632,6 @@ function linhaForaDaFaixa(nome, valor, minimo, maximo, unidade, horario) {
 }
 
 function verificarFaixa(leitura) {
-  if (Number(leitura.MinutosAtras) > minutosLeituraAtual) {
-    esconderAlertaFaixa();
-    return;
-  }
-
   let horario = /^\d{2}:\d{2}$/.test(leitura.Horario) ? leitura.Horario : '--:--';
 
   let linhaTemperatura = linhaForaDaFaixa('Temperatura', Number(leitura.Temperatura), Number(leitura.TemperaturaMin), Number(leitura.TemperaturaMax), ' °C', horario);
