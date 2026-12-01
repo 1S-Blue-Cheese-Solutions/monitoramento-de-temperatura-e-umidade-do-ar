@@ -375,6 +375,45 @@ from (
 group by fkEmpresa, idSensorAmbiente;
 
 insert into leituraSensor (sensorUmidade, sensorTemperatura, dataHora, fkSensorAmbiente, fkSensor, fkAmbienteProcesso) values
-(90.5, 10.2, now() - interval 10 minute, 1, 1, 1),
-(91.0, 10.6, now() - interval 5 minute, 1, 1, 1),
-(91.2, 18.0, now(), 1, 1, 1);
+(94.0, 8.0, now() - interval 10 minute, 2, 1, 2),
+(94.5, 8.4, now() - interval 5 minute, 2, 1, 2),
+(94.2, 16.0, now(), 2, 1, 2);
+
+insert into sensorAmbiente (fkAmbienteProcesso, fkSensor) values
+(4, 1);
+
+insert into leituraSensor (sensorUmidade, sensorTemperatura, dataHora, fkSensorAmbiente, fkSensor, fkAmbienteProcesso)
+with recursive passo (n) as (
+	select 1
+	union all
+	select n + 1 from passo where n < 288
+)
+select round(94 + 2.5 * sin(2 * pi() * unix_timestamp(now() - interval (n * 5 + 10) minute) / 25200 + 2) + (rand() - 0.5) * 0.6, 1),
+	round(8 + 1.0 * sin(2 * pi() * unix_timestamp(now() - interval (n * 5 + 10) minute) / 18000) + (rand() - 0.5) * 0.3, 1),
+	now() - interval (n * 5 + 10) minute, s.idSensorAmbiente, s.fkSensor, s.fkAmbienteProcesso
+from passo
+	join sensorAmbiente as s on s.fkAmbienteProcesso = 2 and s.dtRemocao is null;
+
+insert into leituraSensor (sensorUmidade, sensorTemperatura, dataHora, fkSensorAmbiente, fkSensor, fkAmbienteProcesso)
+with recursive passo (n) as (
+	select 1
+	union all
+	select n + 1 from passo where n < 288
+)
+select round(90 + 3 * sin(2 * pi() * unix_timestamp(now() - interval n * 5 minute) / 28800 + 1) + (rand() - 0.5) * 0.6, 1),
+	round(10 + 1.2 * sin(2 * pi() * unix_timestamp(now() - interval n * 5 minute) / 21600) + (rand() - 0.5) * 0.3, 1),
+	now() - interval n * 5 minute, s.idSensorAmbiente, s.fkSensor, s.fkAmbienteProcesso
+from passo
+	join sensorAmbiente as s on s.fkAmbienteProcesso = 3 and s.dtRemocao is null;
+
+insert into leituraSensor (sensorUmidade, sensorTemperatura, dataHora, fkSensorAmbiente, fkSensor, fkAmbienteProcesso)
+with recursive passo (n) as (
+	select 1
+	union all
+	select n + 1 from passo where n < 288
+)
+select round(91.5 - 1.5 * sin(2 * pi() * unix_timestamp(now() - interval n * 5 minute) / 2400) + (rand() - 0.5) * 0.6, 1),
+	round(9.8 + 0.7 * sin(2 * pi() * unix_timestamp(now() - interval n * 5 minute) / 2400) + (rand() - 0.5) * 0.2, 1),
+	now() - interval n * 5 minute, s.idSensorAmbiente, s.fkSensor, s.fkAmbienteProcesso
+from passo
+	join sensorAmbiente as s on s.fkAmbienteProcesso = 4 and s.dtRemocao is null;
