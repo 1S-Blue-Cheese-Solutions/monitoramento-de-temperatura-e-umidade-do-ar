@@ -3,21 +3,71 @@ var router = express.Router();
 
 var especificaController = require("../controllers/especificaController");
 
-//Recebendo os dados do html e direcionando para a função cadastrar de usuarioController.js
-router.get("/kpi1", function (req, res) {
+// Filtros: câmaras (ambienteProcesso) e sensores (sensorAmbiente) do cliente/empresa logado
+router.get("/filtros/:fkCliente/:fkEmpresa", function (req, res) {
+    especificaController.filtros(req, res);
+});
+
+// Horário da leitura mais recente do sensor (status no topo da dashboard)
+router.get("/ultimaLeitura/:fkSensorAmbiente/:fkAmbienteProcesso", function (req, res) {
+    especificaController.ultimaLeitura(req, res);
+});
+
+router.get("/leituraAtual/:fkSensorAmbiente/:fkAmbienteProcesso", function (req, res) {
+    especificaController.leituraAtual(req, res);
+});
+
+router.get("/alertaUltimasLeituras/:fkCliente/:fkEmpresa", function (req, res) {
+    especificaController.alertaUltimasLeituras(req, res);
+});
+
+// KPIs da dashboard específica: ids do sensor e do ambiente vêm pela URL
+router.get("/kpi1/:fkSensorAmbiente/:fkAmbienteProcesso", function (req, res) {
     especificaController.kpi1(req, res);
-})
+});
 
-router.get("/kpi2", function (req, res) {
+router.get("/kpi2/:fkSensorAmbiente/:fkAmbienteProcesso", function (req, res) {
     especificaController.kpi2(req, res);
-})
+});
 
-router.get("/kpi3", function (req, res) {
-    especificaController.kpi3(req, res);
-})
-
-router.get("/kpi4", function (req, res) {
+router.get("/kpi4/:fkSensorAmbiente/:fkAmbienteProcesso", function (req, res) {
     especificaController.kpi4(req, res);
-})
+});
+
+// Desvios: período em horas (24, 12 ou 6)
+router.get("/kpi5/:fkSensorAmbiente/:fkAmbienteProcesso/:horas", function (req, res) {
+    especificaController.kpi5(req, res);
+});
+
+router.get("/kpi6/:fkSensorAmbiente/:fkAmbienteProcesso/:horas", function (req, res) {
+    especificaController.kpi6(req, res);
+});
+
+// Desvios: período personalizado (datas no formato AAAA-MM-DD)
+router.get("/kpi5/:fkSensorAmbiente/:fkAmbienteProcesso/:inicio/:fim", function (req, res) {
+    especificaController.kpi5Periodo(req, res);
+});
+
+router.get("/kpi6/:fkSensorAmbiente/:fkAmbienteProcesso/:inicio/:fim", function (req, res) {
+    especificaController.kpi6Periodo(req, res);
+});
+
+// Gráficos de temperatura e umidade por hora: período em horas ou personalizado
+router.get("/grafico/:fkSensorAmbiente/:fkAmbienteProcesso/:horas", function (req, res) {
+    especificaController.grafico(req, res);
+});
+
+router.get("/grafico/:fkSensorAmbiente/:fkAmbienteProcesso/:inicio/:fim", function (req, res) {
+    especificaController.graficoPeriodo(req, res);
+});
+
+// Alertas recentes (leituras fora da faixa): período em horas ou personalizado
+router.get("/alertas/:fkSensorAmbiente/:fkAmbienteProcesso/:horas", function (req, res) {
+    especificaController.alertas(req, res);
+});
+
+router.get("/alertas/:fkSensorAmbiente/:fkAmbienteProcesso/:inicio/:fim", function (req, res) {
+    especificaController.alertasPeriodo(req, res);
+});
 
 module.exports = router;

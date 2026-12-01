@@ -39,7 +39,7 @@
       </div>
       <div class="dashboard-controls">
         <div class="dashboard-status">
-          <span class="status-bolinha"></span> Última leitura 20:55
+          <span class="status-bolinha" id="span_status_bolinha"></span> <span id="span_ultima_leitura">Última leitura --</span>
         </div>
         <label>Câmara
           <select id="select_camara" autocomplete="off">
@@ -62,36 +62,38 @@
         <!-- aparece no modo "Personalizado" -->
         <div class="dashboard-periodo" id="div_periodo">
           <label>De
-            <input type="date" id="input_inicio" value="2026-10-11">
+            <input type="date" id="input_inicio">
           </label>
           <label>Até
-            <input type="date" id="input_fim" value="2026-10-13">
+            <input type="date" id="input_fim">
           </label>
           <button onclick="filtrar()">Filtrar</button>
         </div>
       </div>
+
+      <div class="alerta-faixa" id="div_alerta_faixa" role="alert" style="display: none"></div>
     </div>
 
     <!-- Cards -->
     <div class="dashboard-cards">
       <div class="dashboard-card">
         <span class="dashboard-card-label">TEMPERATURA ATUAL</span>
-        <span class="card-valor">8,9<span class="card-unit">°C</span></span>
-        <span class="card-info">Ideal 8 a 12 °C</span>
-        <span class="dashboard-badge dashboard-ok">✓ Dentro da faixa</span>
+        <span class="card-valor" id="span_valor_temperatura_atual">--</span>
+        <span class="card-info" id="span_info_temperatura_atual"></span>
+        <span class="dashboard-badge" id="span_selo_temperatura_atual"></span>
       </div>
       <div class="dashboard-card">
         <span class="dashboard-card-label">UMIDADE ATUAL</span>
-        <span class="card-valor">92,7<span class="card-unit">%</span></span>
-        <span class="card-info">Ideal 90 a 98%</span>
-        <span class="dashboard-badge dashboard-ok">✓ Dentro da faixa</span>
+        <span class="card-valor" id="span_valor_umidade_atual">--</span>
+        <span class="card-info" id="span_info_umidade_atual"></span>
+        <span class="dashboard-badge" id="span_selo_umidade_atual"></span>
       </div>
-      
+
       <div class="dashboard-card">
         <span class="dashboard-card-label">QUANTIDADE DE ALERTAS</span>
-        <span class="card-valor" id="span_valor_alertas"></span>
-        <span class="card-info">Total de alertas</span>
-        <span class="dashboard-badge dashboard-bad">↑ 34% em relação ao periodo anterior</span>
+        <span class="card-valor" id="span_valor_alertas">--</span>
+        <span class="card-info" id="span_info_alertas"></span>
+        <span class="dashboard-badge" id="span_selo_alertas"></span>
       </div>
     </div>
 

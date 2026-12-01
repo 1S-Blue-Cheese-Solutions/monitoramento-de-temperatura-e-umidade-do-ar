@@ -1932,3 +1932,104 @@ footer {
   padding: 2px 6px;
   font-size: 12px;
 }
+
+.alerta-faixa {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 12px;
+  margin-top: 11px;
+  padding: 12px 18px;
+  border: 1px solid rgba(192, 83, 71, 0.45);
+  border-left: 4px solid #c05347;
+  border-radius: 13px;
+  background: #fdf1ef;
+  box-shadow: 0 5px 15px rgba(30, 44, 61, 0.07), 0 0 0 3px rgba(192, 83, 71, 0.08);
+  animation: alertaFaixaEntrada 200ms ease-out;
+}
+
+.alerta-faixa-selo {
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #c05347;
+  background: #fde8e6;
+  white-space: nowrap;
+}
+
+.alerta-faixa-titulo {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.alerta-faixa-linha {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.alerta-faixa-linha strong {
+  color: #c05347;
+}
+
+.dashboard-card.card-fora-faixa {
+  border-color: rgba(192, 83, 71, 0.45);
+  box-shadow: 0 5px 15px rgba(30, 44, 61, 0.07), 0 0 0 3px rgba(192, 83, 71, 0.08);
+}
+
+@keyframes alertaFaixaEntrada {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.geral-tabela tbody tr.geral-linha-alerta td {
+  background: rgba(192, 83, 71, 0.04);
+  transition: background 200ms ease;
+}
+
+.geral-tabela tbody tr.geral-linha-alerta td:first-child {
+  background: linear-gradient(90deg, rgba(192, 83, 71, 0.12), rgba(192, 83, 71, 0.04));
+  box-shadow: inset 3px 0 0 #c05347;
+}
+
+.geral-tabela tbody tr.geral-linha-alerta:hover td,
+.geral-tabela tbody tr.geral-linha-alerta.geral-linha-aberta td {
+  background: rgba(192, 83, 71, 0.07);
+}
+
+.geral-tabela tbody tr.geral-linha-alerta:hover td:first-child,
+.geral-tabela tbody tr.geral-linha-alerta.geral-linha-aberta td:first-child {
+  background: linear-gradient(90deg, rgba(192, 83, 71, 0.16), rgba(192, 83, 71, 0.07));
+}
+
+.geral-selo-alerta {
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #c05347;
+  background: #fde8e6;
+  white-space: nowrap;
+}
+
+.geral-sensor.geral-sensor-alerta {
+  border-color: rgba(192, 83, 71, 0.45);
+  background: linear-gradient(90deg, rgba(192, 83, 71, 0.12), rgba(192, 83, 71, 0) 60%), #fbfaf7;
+}
+
+.geral-sensor.geral-sensor-alerta:hover,
+.geral-sensor.geral-sensor-alerta:focus-visible {
+  border-color: var(--navy);
+  background: linear-gradient(90deg, rgba(192, 83, 71, 0.12), rgba(192, 83, 71, 0) 60%), white;
+}

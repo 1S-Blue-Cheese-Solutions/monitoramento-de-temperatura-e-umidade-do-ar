@@ -305,6 +305,11 @@ insert into ambienteProcesso (nomePrincipal, nomeAuxiliar, descricao, temperatur
 ('Câmara de Maturação 4', 'Câmara Fria D', 'Gorgonzola, 8 a 12 °C', 8.00, 12.00, 85, 95, 1);
     
 
+insert into leituraSensor (sensorUmidade, sensorTemperatura, dataHora, fkSensorAmbiente, fkSensor, fkAmbienteProcesso) values
+(90.5, 10.2, now() - interval 10 minute, 1, 1, 1),
+(91.0, 10.6, now() - interval 5 minute, 1, 1, 1),
+(91.2, 18.0, now(), 1, 1, 1);
+
 -- Views usadas pela Dashboard Geral. O site filtra por fkEmpresa (view não recebe parâmetro).
 -- Requer MySQL 8 (LEAD() OVER).
 
@@ -373,3 +378,8 @@ from (
   where l.dataHora >= curdate() - interval 1 day
 ) as leituras
 group by fkEmpresa, idSensorAmbiente;
+
+insert into leituraSensor (sensorUmidade, sensorTemperatura, dataHora, fkSensorAmbiente, fkSensor, fkAmbienteProcesso) values
+(90.5, 10.2, now() - interval 10 minute, 1, 1, 1),
+(91.0, 10.6, now() - interval 5 minute, 1, 1, 1),
+(91.2, 18.0, now(), 1, 1, 1);

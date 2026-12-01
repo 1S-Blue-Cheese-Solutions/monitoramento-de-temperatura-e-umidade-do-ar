@@ -297,8 +297,10 @@ function montarSensor(camara, sensor) {
   let classeTemperatura = ativo && sensorTemperaturaFora(camara, sensor) ? 'geral-valor-fora' : '';
   let classeUmidade = ativo && sensorUmidadeFora(camara, sensor) ? 'geral-valor-fora' : '';
 
+  let classeAlerta = sensorEstaForaDaFaixa(camara, sensor) ? 'geral-sensor-alerta' : '';
+
   return `
-    <a class="geral-sensor" href="./dashboard.html?camara=${camara.id}&sensor=${sensor.id}" aria-label="Ver dashboard do ${sensor.nome} da ${camara.nome}">
+    <a class="geral-sensor ${classeAlerta}" href="./dashboard.html?camara=${camara.id}&sensor=${sensor.id}" aria-label="Ver dashboard do ${sensor.nome} da ${camara.nome}">
       <span class="geral-sensor-nome">${sensor.nome}</span>
       <span class="geral-sensor-kpis">
         <span class="geral-sensor-kpi">
@@ -315,9 +317,12 @@ function montarSensor(camara, sensor) {
 
 function montarSensores(camara) {
   let itens = '';
+  let sensores = ordenarPorAlerta(camara.sensores, function (sensor) {
+    return ultimaForaFaixaSensor(camara, sensor);
+  });
 
-  for (let i = 0; i < camara.sensores.length; i++) {
-    itens += montarSensor(camara, camara.sensores[i]);
+  for (let i = 0; i < sensores.length; i++) {
+    itens += montarSensor(camara, sensores[i]);
   }
 
   return `
@@ -342,11 +347,19 @@ function montarLinha(camara) {
     tempoHoje = `<span class="geral-tempo">${textoDuracao(camara.minutosForaHoje)}</span>`;
   }
 
+  let classeAlerta = '';
+  let seloAlerta = '';
+  if (estaForaDaFaixa(camara)) {
+    classeAlerta = 'geral-linha-alerta';
+    seloAlerta = '<span class="geral-selo-alerta">! Fora da faixa</span>';
+  }
+
   return `
-    <tr class="geral-linha-camara" data-camara="${camara.id}" aria-expanded="false">
+    <tr class="geral-linha-camara ${classeAlerta}" data-camara="${camara.id}" aria-expanded="false">
       <td>
         <span class="geral-camara-nome">
           <strong>${camara.nome}</strong>
+          ${seloAlerta}
           <span class="geral-seta" aria-hidden="true">▾</span>
         </span>
       </td>
@@ -399,6 +412,7 @@ function atualizarTabela() {
   let ordenadas = camaras.slice().sort(function (a, b) {
     return gravidade(a) - gravidade(b) || b.minutosForaHoje - a.minutosForaHoje;
   });
+  ordenadas = ordenarPorAlerta(ordenadas, ultimaForaFaixaCamara);
   let linhas = '';
 
   for (let i = 0; i < ordenadas.length; i++) {
@@ -416,16 +430,101 @@ function atualizarTabela() {
   });
 
   tbody_camaras.innerHTML = linhas;
-
-  abertas.forEach(alternarSensores);
 }
 
-// Primeira carga da tela: o exemplo aparece na hora; com login, os dados do banco substituem
+let alertasDoBanco = { camaras: {}, sensores: {} };
+
+function ultimaForaFaixaCamara(camara) {
+  return alertasDoBanco.camaras[camara.id] || null;
+}
+
+function ultimaForaFaixaSensor(camara, sensor) {
+  return alertasDoBanco.sensores[camara.id + '_' + sensor.id] || null;
+}
+
+function estaForaDaFaixa(camara) {
+  return ultimaForaFaixaCamara(camara) != null;
+}
+
+function sensorEstaForaDaFaixa(camara, sensor) {
+  return ultimaForaFaixaSensor(camara, sensor) != null;
+}
+
+function ordenarPorAlerta(lista, ultimaFora) {
+  let emAlerta = [];
+  let normais = [];
+
+  for (let i = 0; i < lista.length; i++) {
+    if (ultimaFora(lista[i]) != null) {
+      emAlerta.push(lista[i]);
+    } else {
+      normais.push(lista[i]);
+    }
+  }
+
+  emAlerta.sort(function (a, b) {
+    let horaA = ultimaFora(a);
+    let horaB = ultimaFora(b);
+    if (horaA == horaB) return 0;
+    return horaA > horaB ? -1 : 1;
+  });
+
+  return emAlerta.concat(normais);
+}
+
+function buscarAlertaUltimasLeituras() {
+  if (!sessionStorage.FK_CLIENTE) {
+    return;
+  }
+
+  fetch(`/especifica/alertaUltimasLeituras/${sessionStorage.FK_CLIENTE}/${sessionStorage.FK_EMPRESA}`, { cache: 'no-store' })
+    .then(function (resposta) {
+      if (resposta.status == 204) {
+        alertasDoBanco = { camaras: {}, sensores: {} };
+        remontarTabelaComAlerta();
+        return;
+      }
+      if (resposta.ok) {
+        resposta.json().then(function (linhas) {
+          alertasDoBanco = { camaras: {}, sensores: {} };
+
+          for (let i = 0; i < linhas.length; i++) {
+            if (Number(linhas[i].ForaDaFaixa) != 1) {
+              continue;
+            }
+            let idCamara = String(linhas[i].idAmbienteProcesso);
+            let hora = linhas[i].UltimaForaFaixa;
+
+            alertasDoBanco.sensores[idCamara + '_' + linhas[i].idSensorAmbiente] = hora;
+            if (!alertasDoBanco.camaras[idCamara] || hora > alertasDoBanco.camaras[idCamara]) {
+              alertasDoBanco.camaras[idCamara] = hora;
+            }
+          }
+          remontarTabelaComAlerta();
+        });
+      } else {
+        console.log('Erro ao buscar o alerta das últimas leituras: ' + resposta.status);
+      }
+    })
+    .catch(function (erro) {
+      console.log(erro);
+    });
+}
+
+function remontarTabelaComAlerta() {
+  let abertas = [];
+  let linhasAbertas = tbody_camaras.querySelectorAll('.geral-linha-aberta');
+  for (let i = 0; i < linhasAbertas.length; i++) {
+    abertas.push(linhasAbertas[i].dataset.camara);
+  }
+
+  atualizarTabela();
+
+  for (let i = 0; i < abertas.length; i++) {
+    alternarSensores(abertas[i]);
+  }
+}
+
+// Primeira carga da tela
 atualizarCards();
 atualizarTabela();
-
-if (sessionStorage.FK_CLIENTE) {
-  select_empresa.addEventListener('change', carregarDashboard);
-  carregarEmpresas();
-  setInterval(carregarDashboard, 10000); // atualiza a cada 10 segundos
-}
