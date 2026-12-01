@@ -52,6 +52,7 @@ O projeto nasceu com **3 objetivos**:
 | Gerenciador de Tarefas | [Trello](https://trello.com/b/UveA5rzU/1s-blue-cheese-solutions) |
 | Slide de Apresentação | [Canva](https://canva.link/slide-bluecheese) |
 | Arduino | [Tinkercad](https://www.tinkercad.com/things/8F3M1LrF4G5-1s-blue-cheese-solutions?sharecode=fDw5O4h4axVky3vQgS56hJP7YLyChheD-giTP9izQ8A) |
+| Manual de instalação | [Manual](https://docs.google.com/document/d/1nGQx2ToDBprOQCNvrp1_FDhAioAszK2w97rxWRBtfDY/edit?usp=sharing) |
 | Help Desk | [Jira](https://igor-fuchs-pereira.atlassian.net/jira/servicedesk/projects/BLUE/list?jql=(project%20%3D%20%22BLUE%22%20and%20statusCategory%20!%3D%20Done)%20or%20statusCategory%20%3D%20Done%0AORDER%20BY%20created%20ASC%2C%20status%20ASC) |
 
 ## 👥 Equipe
