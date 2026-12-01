@@ -25,7 +25,7 @@ flush privileges;
 -- verifica se a permissão foi salva
 show grants for 'user_ino'@'localhost';
 show grants for 'user_dataViz'@'localhost';
-show grants for 'user_dataViz_dono'@'localhost'
+show grants for 'user_dataViz_dono'@'localhost';
 
 
 create table cliente (
