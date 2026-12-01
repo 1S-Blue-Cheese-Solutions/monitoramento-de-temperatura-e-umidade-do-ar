@@ -2033,3 +2033,13 @@ footer {
   border-color: var(--navy);
   background: linear-gradient(90deg, rgba(192, 83, 71, 0.12), rgba(192, 83, 71, 0) 60%), white;
 }
+
+
+.dashboard-page.dashboard-com-alerta {
+  height: auto;
+  overflow-y: auto;
+}
+
+.dashboard-com-alerta .dashboard {
+  height: calc(100vh + var(--altura-alerta-faixa, 0px));
+}

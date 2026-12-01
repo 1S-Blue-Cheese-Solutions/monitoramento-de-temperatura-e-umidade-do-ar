@@ -618,6 +618,8 @@ function esconderAlertaFaixa() {
   div_alerta_faixa.innerHTML = '';
   span_valor_temperatura_atual.parentElement.classList.remove('card-fora-faixa');
   span_valor_umidade_atual.parentElement.classList.remove('card-fora-faixa');
+  document.body.classList.remove('dashboard-com-alerta');
+  document.body.style.removeProperty('--altura-alerta-faixa');
 }
 
 function linhaForaDaFaixa(nome, valor, minimo, maximo, unidade, horario) {
@@ -659,6 +661,9 @@ function verificarFaixa(leitura) {
   if (div_alerta_faixa.style.display == 'none') {
     div_alerta_faixa.style.display = 'grid';
   }
+
+  document.body.classList.add('dashboard-com-alerta');
+  document.body.style.setProperty('--altura-alerta-faixa', (div_alerta_faixa.offsetHeight + 11) + 'px');
 }
 
 function buscarLeituraAtual() {
