@@ -304,3 +304,72 @@ where idEndereco = 1;
 insert into ambienteProcesso (nomePrincipal, nomeAuxiliar, descricao, temperaturaMin, temperaturaMax, umidadeMin, umidadeMax, fkEndereco) values
 ('Câmara de Maturação 4', 'Câmara Fria D', 'Gorgonzola, 8 a 12 °C', 8.00, 12.00, 85, 95, 1);
     
+
+-- Views usadas pela Dashboard Geral. O site filtra por fkEmpresa (view não recebe parâmetro).
+-- Requer MySQL 8 (LEAD() OVER).
+
+-- Empresa e endereço
+create or replace view vw_dashGeral_local as
+select e.idEmpresa as fkEmpresa, e.nomeFantasia,
+  en.logradouro, en.numero, en.bairro, en.cidade, en.estado
+from empresa as e
+  left join endereco as en on en.fkEmpresa = e.idEmpresa;
+
+-- Câmaras (ambientes) de cada empresa
+create or replace view vw_dashGeral_camaras as
+select en.fkEmpresa, a.idAmbienteProcesso, a.nomePrincipal, a.nomeAuxiliar,
+  a.temperaturaMin, a.temperaturaMax, a.umidadeMin, a.umidadeMax
+from ambienteProcesso as a
+  join endereco as en on a.fkEndereco = en.idEndereco;
+
+-- Sensores ativos com a última leitura e minutos seguidos fora da faixa
+create or replace view vw_dashGeral_sensores as
+select en.fkEmpresa, s.idSensorAmbiente, s.fkAmbienteProcesso,
+  ul.sensorTemperatura, ul.sensorUmidade,
+  date_format(ul.dataHora, '%H:%i') as horaLeitura,
+  timestampdiff(second, ul.dataHora, now()) as segundosDesdeLeitura,
+  coalesce(timestampdiff(minute, (
+    select min(l.dataHora) from leituraSensor as l
+    where l.fkSensorAmbiente = s.idSensorAmbiente
+      and l.dataHora > coalesce((
+        select max(l2.dataHora) from leituraSensor as l2
+        where l2.fkSensorAmbiente = s.idSensorAmbiente
+          and l2.sensorTemperatura between a.temperaturaMin and a.temperaturaMax
+          and l2.sensorUmidade between a.umidadeMin and a.umidadeMax
+      ), '1000-01-01')
+  ), now()), 0) as minutosForaAgora
+from sensorAmbiente as s
+  join ambienteProcesso as a on s.fkAmbienteProcesso = a.idAmbienteProcesso
+  join endereco as en on a.fkEndereco = en.idEndereco
+  left join leituraSensor as ul on ul.idLeituraSensor = (
+    select l.idLeituraSensor from leituraSensor as l
+    where l.fkSensorAmbiente = s.idSensorAmbiente
+    order by l.dataHora desc, l.idLeituraSensor desc
+    limit 1
+  )
+where s.dtRemocao is null;
+
+-- Minutos fora da faixa hoje e ontem por sensor.
+-- Cada leitura vale até a próxima, no máximo 120 s (LIMITE_SEM_DADOS do model).
+create or replace view vw_dashGeral_tempoFora as
+select fkEmpresa, idSensorAmbiente,
+  round(sum(case when fora = 1 and dataHora >= curdate() then duracao else 0 end) / 60) as minutosForaHoje,
+  round(sum(case when fora = 1 and dataHora < curdate() then duracao else 0 end) / 60) as minutosForaOntem
+from (
+  select en.fkEmpresa, l.fkSensorAmbiente as idSensorAmbiente, l.dataHora,
+    case
+      when l.sensorTemperatura not between a.temperaturaMin and a.temperaturaMax
+        or l.sensorUmidade not between a.umidadeMin and a.umidadeMax
+      then 1 else 0
+    end as fora,
+    least(
+      timestampdiff(second, l.dataHora,
+        coalesce(lead(l.dataHora) over (partition by l.fkSensorAmbiente order by l.dataHora), now())),
+      120
+    ) as duracao
+  from leituraSensor as l
+    join ambienteProcesso as a on l.fkAmbienteProcesso = a.idAmbienteProcesso
+    join endereco as en on a.fkEndereco = en.idEndereco
+  where l.dataHora >= curdate() - interval 1 day
+) as leituras
+group by fkEmpresa, idSensorAmbiente;

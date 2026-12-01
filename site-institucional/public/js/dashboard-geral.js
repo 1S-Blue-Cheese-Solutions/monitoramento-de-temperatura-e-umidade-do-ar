@@ -1,4 +1,4 @@
-// Dados mockados: a câmara 1 segue os dados da dashboard (dia 13/10), as câmaras 2 e 3 têm valores fictícios
+// Exemplo exibido sem login; com login, é trocado pelos dados da API /dashboardGeral
 let camaras = [
   {
     id: 1, nome: 'Câmara de Maturação 1 - Roquefort',
@@ -59,12 +59,77 @@ let camaras = [
 // Total de minutos fora da faixa no dia anterior, somando as câmaras
 let minutosForaOntem = 289;
 
-let limiteSemDados = 120; // segundos sem leitura para considerar o sensor parado
+let limiteSemDados = 120; // segundos sem leitura para considerar o sensor parado (a API também envia)
+
+// ===== Dados da API =====
+
+// Preenche o select com as empresas do cliente e carrega a empresa atual de quem está logado
+function carregarEmpresas() {
+  fetch(`/usuarioInterno/empresas/${sessionStorage.FK_CLIENTE}?idEmpresa=${sessionStorage.FK_EMPRESA}`)
+    .then(function (resposta) {
+      if (resposta.status == 204 || !resposta.ok) {
+        return [];
+      }
+      return resposta.json();
+    })
+    .then(function (empresas) {
+      if (empresas.length > 0) {
+        let opcoes = '';
+        for (let i = 0; i < empresas.length; i++) {
+          opcoes += `<option value="${empresas[i].idEmpresa}">${empresas[i].nomeFantasia}</option>`;
+        }
+        select_empresa.innerHTML = opcoes;
+        select_empresa.value = sessionStorage.FK_EMPRESA;
+      }
+      carregarDashboard();
+    })
+    .catch(function (erro) {
+      console.log(`#ERRO: ${erro}`);
+    });
+}
+
+function carregarDashboard() {
+  let idEmpresa = select_empresa.value || sessionStorage.FK_EMPRESA;
+
+  fetch(`/dashboardGeral/camaras/${idEmpresa}`)
+    .then(function (resposta) {
+      if (!resposta.ok) {
+        throw new Error("Erro ao buscar os dados da dashboard geral!");
+      }
+      return resposta.json();
+    })
+    .then(function (dados) {
+      camaras = dados.camaras;
+      minutosForaOntem = dados.minutosForaOntem;
+      limiteSemDados = dados.limiteSemDados;
+      mostrarLocal(dados.local);
+      atualizarCards();
+      atualizarTabela();
+    })
+    .catch(function (erro) {
+      console.log(`#ERRO: ${erro}`);
+    });
+}
+
+// "Laticínios Serra Azul · Rua das Acácias, 120 · Serro - MG"
+function mostrarLocal(local) {
+  let partes = [local.nomeFantasia];
+
+  if (local.logradouro) {
+    partes.push(local.numero ? `${local.logradouro}, ${local.numero}` : local.logradouro);
+    partes.push(`${local.cidade} - ${local.estado}`);
+  }
+
+  span_local.textContent = partes.join(' · ');
+}
 
 // ===== Funções de apoio =====
 
-// 8.9 -> "8,9"
+// 8.9 -> "8,9" (sensor sem leitura -> "--")
 function formatarNumero(valor) {
+  if (valor == null) {
+    return '--';
+  }
   return valor.toFixed(1).replace('.', ',');
 }
 
@@ -108,12 +173,13 @@ function estaFora(camara) {
   return temperaturaFora(camara) || umidadeFora(camara);
 }
 
+// segundosDesdeLeitura null = nunca enviou leitura
 function enviandoDados(camara) {
-  return camara.segundosDesdeLeitura < limiteSemDados;
+  return camara.segundosDesdeLeitura != null && camara.segundosDesdeLeitura < limiteSemDados;
 }
 
 function sensorEnviandoDados(sensor) {
-  return sensor.segundosDesdeLeitura < limiteSemDados;
+  return sensor.segundosDesdeLeitura != null && sensor.segundosDesdeLeitura < limiteSemDados;
 }
 
 function sensorTemperaturaFora(camara, sensor) {
@@ -152,6 +218,7 @@ function gravidade(camara) {
 function atualizarCards() {
     let total = camaras.length;
     let fora = 0;
+    let totalSensores = 0;
     let enviando = 0;
     let minutosForaHoje = 0;
 
@@ -160,44 +227,56 @@ function atualizarCards() {
 
         minutosForaHoje += camara.minutosForaHoje;
 
-        if (enviandoDados(camara)) {
-            enviando++;
+        if (enviandoDados(camara) && estaFora(camara)) {
+            fora++;
+        }
 
-            if (estaFora(camara)) {
-                fora++;
+        for (let j = 0; j < camara.sensores.length; j++) {
+            totalSensores++;
+            if (sensorEnviandoDados(camara.sensores[j])) {
+                enviando++;
             }
         }
     }
 
-    // Fora da faixa agora
+    // Fora da faixa agora (toggle porque a tela é atualizada de tempos em tempos)
     span_valor_dentro.innerHTML = `${fora}<span class="card-unit"> de ${total} câmaras</span>`;
+    span_valor_dentro.classList.toggle('geral-valor-fora', fora > 0);
 
     if (fora == 0) {
         div_selo_dentro.innerHTML = '<span class="dashboard-badge dashboard-ok">✓ Todas dentro da faixa</span>';
     } else {
         div_selo_dentro.innerHTML = '<span class="dashboard-badge dashboard-bad">✕ Requer atenção</span>';
-        span_valor_dentro.classList.add('geral-valor-fora');
     }
 
     // Tempo fora da faixa hoje
-    let variacao = Math.round(Math.abs(minutosForaHoje - minutosForaOntem) / minutosForaOntem * 100);
-
     span_valor_tempo.innerHTML = valorDuracao(minutosForaHoje);
 
-    if (minutosForaHoje < minutosForaOntem) {
-        div_selo_tempo.innerHTML = `<span class="dashboard-badge dashboard-ok">↓ ${variacao}% a menos que o dia anterior</span>`;
+    if (minutosForaOntem == 0) {
+        // sem tempo fora ontem não dá para calcular a porcentagem
+        if (minutosForaHoje == 0) {
+            div_selo_tempo.innerHTML = '<span class="dashboard-badge dashboard-ok">✓ Igual ao dia anterior</span>';
+        } else {
+            div_selo_tempo.innerHTML = '<span class="dashboard-badge dashboard-bad">↑ Nenhum tempo fora no dia anterior</span>';
+        }
     } else {
-        div_selo_tempo.innerHTML = `<span class="dashboard-badge dashboard-bad">↑ ${variacao}% a mais que o dia anterior</span>`;
+        let variacao = Math.round(Math.abs(minutosForaHoje - minutosForaOntem) / minutosForaOntem * 100);
+
+        if (minutosForaHoje < minutosForaOntem) {
+            div_selo_tempo.innerHTML = `<span class="dashboard-badge dashboard-ok">↓ ${variacao}% a menos que o dia anterior</span>`;
+        } else {
+            div_selo_tempo.innerHTML = `<span class="dashboard-badge dashboard-bad">↑ ${variacao}% a mais que o dia anterior</span>`;
+        }
     }
 
     // Sensores enviando dados
-    span_valor_sensores.innerHTML = `${enviando}<span class="card-unit"> de ${total}</span>`;
+    span_valor_sensores.innerHTML = `${enviando}<span class="card-unit"> de ${totalSensores}</span>`;
+    span_valor_sensores.classList.toggle('geral-valor-fora', enviando < totalSensores);
 
-    if (enviando == total) {
+    if (enviando == totalSensores) {
         div_selo_sensores.innerHTML = '<span class="dashboard-badge dashboard-ok">✓ Sensores ativos</span>';
     } else {
         div_selo_sensores.innerHTML = '<span class="dashboard-badge dashboard-bad">✕ Sensores sem dados</span>';
-        span_valor_sensores.classList.add('geral-valor-fora');
     }
 }
 
@@ -326,9 +405,27 @@ function atualizarTabela() {
     linhas += montarLinha(ordenadas[i]);
   }
 
+  if (ordenadas.length == 0) {
+    linhas = '<tr><td colspan="7">Nenhuma câmara cadastrada para esta empresa.</td></tr>';
+  }
+
+  // mantém aberta a lista de sensores que o usuário tinha aberto antes da atualização
+  let abertas = [];
+  tbody_camaras.querySelectorAll('.geral-linha-aberta').forEach(function (linha) {
+    abertas.push(linha.dataset.camara);
+  });
+
   tbody_camaras.innerHTML = linhas;
+
+  abertas.forEach(alternarSensores);
 }
 
-// Primeira carga da tela
+// Primeira carga da tela: o exemplo aparece na hora; com login, os dados do banco substituem
 atualizarCards();
 atualizarTabela();
+
+if (sessionStorage.FK_CLIENTE) {
+  select_empresa.addEventListener('change', carregarDashboard);
+  carregarEmpresas();
+  setInterval(carregarDashboard, 10000); // atualiza a cada 10 segundos
+}

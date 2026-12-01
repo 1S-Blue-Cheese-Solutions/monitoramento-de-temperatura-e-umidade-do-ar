@@ -17,6 +17,7 @@ var usuarioRouter = require("./src/routes/usuarios");
 var especificaRouter = require("./src/routes/especifica");
 var locaisRouter = require("./src/routes/locais");
 var usuarioInterno = require("./src/routes/usuarioInterno");
+var dashboardGeralRouter = require("./src/routes/dashboardGeral");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -29,6 +30,7 @@ app.use("/usuarios", usuarioRouter);
 app.use("/especifica", especificaRouter);
 app.use("/locais", locaisRouter);
 app.use("/usuarioInterno", usuarioInterno);
+app.use("/dashboardGeral", dashboardGeralRouter);
 
 app.listen(PORTA_APP, function () {
     console.log(`
