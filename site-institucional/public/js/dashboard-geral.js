@@ -430,6 +430,8 @@ function atualizarTabela() {
   });
 
   tbody_camaras.innerHTML = linhas;
+
+  abertas.forEach(alternarSensores);
 }
 
 let alertasDoBanco = { camaras: {}, sensores: {} };
@@ -512,19 +514,16 @@ function buscarAlertaUltimasLeituras() {
 }
 
 function remontarTabelaComAlerta() {
-  let abertas = [];
-  let linhasAbertas = tbody_camaras.querySelectorAll('.geral-linha-aberta');
-  for (let i = 0; i < linhasAbertas.length; i++) {
-    abertas.push(linhasAbertas[i].dataset.camara);
-  }
-
   atualizarTabela();
-
-  for (let i = 0; i < abertas.length; i++) {
-    alternarSensores(abertas[i]);
-  }
 }
 
-// Primeira carga da tela
+// Primeira carga da tela: o exemplo aparece na hora; com login, os dados do banco substituem
 atualizarCards();
 atualizarTabela();
+buscarAlertaUltimasLeituras();
+
+if (sessionStorage.FK_CLIENTE) {
+  select_empresa.addEventListener('change', carregarDashboard);
+  carregarEmpresas();
+  setInterval(carregarDashboard, 10000); // atualiza a cada 10 segundos
+}
