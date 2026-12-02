@@ -5,6 +5,16 @@ let localEditando;
 let empresaNova = null;
 
 const camposEndereco = ['cep', 'logradouro', 'numero', 'bairro', 'cidade', 'estado'];
+// [sufixo do input, coluna do banco]
+const camposAmbiente = [
+  ['nome_principal', 'nomePrincipal'], ['nome_auxiliar', 'nomeAuxiliar'], ['descricao', 'descricao'],
+  ['temp_min', 'temperaturaMin'], ['temp_max', 'temperaturaMax'], ['umid_min', 'umidadeMin'], ['umid_max', 'umidadeMax'],
+];
+
+// Pop-up de ambientes: cadastrando (false) ou editando um que já existe (true)
+let editandoAmbientes = false;
+let ambienteEditando = null;
+let ambientesDoEndereco = [];
 
 function fecharPopups() {
   popup_nova_empresa.style.display = 'none';
@@ -128,6 +138,11 @@ function mostrarLocais() {
               <button class="btn-link" onclick="abrirEditarEndereco(${idEndereco})">Editar</button>
             </div>
           </div>
+          ${ambientes.length == 0 ? '' : `
+          <div class="ambientes-header">
+            <span>Ambientes</span>
+            <button class="btn-link" onclick="abrirEditarAmbientes(${idEndereco})">Editar</button>
+          </div>`}
           ${ambientes.join('') || '<p class="vazio">Nenhum ambiente cadastrado.</p>'}
           <button class="btn-tracejado" onclick="abrirAmbientes('', ${idEndereco})">+ Adicionar ambiente</button>
         </div>
@@ -167,7 +182,7 @@ function abrirNovoEndereco(idEmpresa, exemplo) {
   // guarda só a empresa: assim o "Próximo" cadastra e nunca edita o endereço que já existe
   let local = exemplo || buscarLocal(idEmpresa);
   localEditando = { idEmpresa: local.idEmpresa, nomeFantasia: local.nomeFantasia };
-  titulo_endereco.innerHTML = 'Novo endereço';
+  modoEndereco(false);
   div_msg_endereco.innerHTML = '';
   div_empresa_endereco.innerHTML = localEditando.nomeFantasia;
   camposEndereco.forEach(function (campo) {
@@ -176,10 +191,17 @@ function abrirNovoEndereco(idEmpresa, exemplo) {
   popup_novo_endereco.style.display = 'flex';
 }
 
+// Cadastro mostra os passos e segue para os ambientes; a edição só salva o endereço e fecha
+function modoEndereco(editando) {
+  titulo_endereco.innerHTML = editando ? 'Editar endereço' : 'Novo endereço';
+  btn_endereco.innerHTML = editando ? 'Salvar' : 'Próximo →';
+  div_passos_endereco.style.display = editando ? 'none' : '';
+}
+
 function abrirEditarEndereco(idEndereco, exemplo) {
   empresaNova = null;
   localEditando = exemplo || buscarEndereco(idEndereco);
-  titulo_endereco.innerHTML = 'Editar endereço';
+  modoEndereco(true);
   div_msg_endereco.innerHTML = '';
   div_empresa_endereco.innerHTML = localEditando.nomeFantasia;
   camposEndereco.forEach(function (campo) {
@@ -198,12 +220,82 @@ function abrirAmbientes(endereco, idEndereco) {
     }
   }
 
-  ['nome_principal', 'nome_auxiliar', 'descricao', 'temp_min', 'temp_max', 'umid_min', 'umid_max'].forEach(function (campo) {
-    window[`input_${campo}`].value = '';
-  });
+  editandoAmbientes = false;
+  ambienteEditando = null;
+  titulo_ambientes.innerHTML = 'Ambientes';
+  btn_ambiente.innerHTML = 'Concluir';
+  btn_pular_ambiente.innerHTML = 'Pular';
+  div_passos_ambientes.style.display = '';
+  div_escolher_ambiente.style.display = 'none';
+  div_campos_ambiente.style.display = '';
+
+  limparCamposAmbiente();
   div_msg_ambientes.innerHTML = '';
   div_endereco_ambientes.innerHTML = endereco;
   popup_ambientes.style.display = 'flex';
+}
+
+function limparCamposAmbiente() {
+  camposAmbiente.forEach(function ([campo]) {
+    window[`input_${campo}`].value = '';
+  });
+}
+
+// "Editar" dos ambientes do card: primeiro escolhe o ambiente, depois edita
+// exemplo: { endereco, ambientes: [nomes] } do card de exemplo (não salva no banco)
+function abrirEditarAmbientes(idEndereco, exemplo) {
+  if (exemplo) {
+    localEditando = {};
+    ambientesDoEndereco = exemplo.ambientes.map(function (nome, i) {
+      return { idAmbienteProcesso: i + 1, nomePrincipal: nome };
+    });
+    div_endereco_ambientes.innerHTML = exemplo.endereco;
+  } else {
+    localEditando = buscarEndereco(idEndereco);
+    ambientesDoEndereco = locais.filter(function (l) {
+      return l.idEndereco == idEndereco && l.idAmbienteProcesso;
+    });
+    div_endereco_ambientes.innerHTML =
+      `${localEditando.logradouro}, ${localEditando.numero} · ${localEditando.cidade} - ${localEditando.estado}`;
+  }
+
+  editandoAmbientes = true;
+  ambienteEditando = null;
+  titulo_ambientes.innerHTML = 'Editar ambiente';
+  btn_ambiente.innerHTML = 'Salvar';
+  btn_pular_ambiente.innerHTML = 'Cancelar';
+  div_passos_ambientes.style.display = 'none';
+  div_campos_ambiente.style.display = 'none';
+  div_escolher_ambiente.style.display = '';
+  limparCamposAmbiente();
+  div_msg_ambientes.innerHTML = '';
+
+  select_ambiente.innerHTML = '<option value="">Selecione o ambiente</option>' +
+    ambientesDoEndereco.map(function (a) {
+      return `<option value="${a.idAmbienteProcesso}">${a.nomePrincipal}</option>`;
+    }).join('');
+
+  popup_ambientes.style.display = 'flex';
+}
+
+// Preenche o formulário com os dados do ambiente escolhido no select
+function escolherAmbiente() {
+  div_msg_ambientes.innerHTML = '';
+  ambienteEditando = ambientesDoEndereco.find(function (a) {
+    return a.idAmbienteProcesso == select_ambiente.value;
+  }) || null;
+
+  if (!ambienteEditando) {
+    div_campos_ambiente.style.display = 'none';
+    limparCamposAmbiente();
+    return;
+  }
+
+  camposAmbiente.forEach(function ([campo, coluna]) {
+    let valor = ambienteEditando[coluna];
+    window[`input_${campo}`].value = valor == null ? '' : valor;
+  });
+  div_campos_ambiente.style.display = '';
 }
 
 function abrirNovaEmpresa() {
@@ -227,7 +319,7 @@ function salvarNovaEmpresa() {
     empresaNova = { nomeFantasia: nome, cnpj: cnpj };
 
     fecharPopups();
-    titulo_endereco.innerHTML = 'Novo endereço';
+    modoEndereco(false);
     div_msg_endereco.innerHTML = '';
     div_empresa_endereco.innerHTML = nome;
     camposEndereco.forEach(function (campo) {
@@ -318,12 +410,12 @@ function proximo() {
     endereco.estado = endereco.estado.toUpperCase();
     cadastrarEnderecoDaEmpresa(endereco);
   } else {
+    endereco.estado = endereco.estado.toUpperCase();
     enviar(`/locais/editarEndereco/${localEditando.idEndereco}`, 'PUT', endereco)
       .then(function () {
         div_msg_endereco.innerHTML = '';
         fecharPopups();
         startMeusLocais();
-        abrirAmbientes(`${endereco.logradouro}, ${endereco.numero} · ${endereco.cidade} - ${endereco.estado}`);
       })
       .catch(function () {
         div_msg_endereco.innerHTML = 'Não foi possível salvar o endereço';
@@ -366,7 +458,9 @@ function salvarAmbiente() {
     umidadeMax: Number(input_umid_max.value),
   };
 
-  if (ambiente.nomePrincipal == '') {
+  if (editandoAmbientes && !ambienteEditando) {
+    div_msg_ambientes.innerHTML = 'Escolha o ambiente que deseja editar';
+  } else if (ambiente.nomePrincipal == '') {
     div_msg_ambientes.innerHTML = 'Preencha o nome principal';
   } else if (ambiente.temperaturaMin >= ambiente.temperaturaMax) {
     div_msg_ambientes.innerHTML = 'A temperatura mínima deve ser menor que a máxima';
@@ -376,6 +470,16 @@ function salvarAmbiente() {
     // card de exemplo: só fecha, não salva no banco
     div_msg_ambientes.innerHTML = '';
     fecharPopups();
+  } else if (editandoAmbientes) {
+    enviar(`/locais/editarAmbiente/${ambienteEditando.idAmbienteProcesso}`, 'PUT', ambiente)
+      .then(function () {
+        div_msg_ambientes.innerHTML = '';
+        fecharPopups();
+        startMeusLocais();
+      })
+      .catch(function () {
+        div_msg_ambientes.innerHTML = 'Não foi possível salvar o ambiente';
+      });
   } else {
     enviar(`/locais/cadastrarAmbiente/${localEditando.idEndereco}`, 'POST', ambiente)
       .then(function () {

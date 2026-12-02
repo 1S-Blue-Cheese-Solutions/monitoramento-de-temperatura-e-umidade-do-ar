@@ -58,6 +58,10 @@
               <button class="btn-link" onclick="abrirEditarEndereco(0, { nomeFantasia: 'Laticínios Serra Azul', logradouro: 'Rua das Acácias', numero: '120', cidade: 'Serro', estado: 'MG' })">Editar</button>
             </div>
           </div>
+          <div class="ambientes-header">
+            <span>Ambientes</span>
+            <button class="btn-link" onclick="abrirEditarAmbientes(0, { endereco: 'Rua das Acácias, 120 · Serro - MG', ambientes: ['Sala de Maturação 1', 'Sala de Maturação 2'] })">Editar</button>
+          </div>
           <p class="ambiente"><span class="bolinha">●</span> Sala de Maturação 1</p>
           <p class="ambiente"><span class="bolinha">●</span> Sala de Maturação 2</p>
           <button class="btn-tracejado" onclick="abrirAmbientes('Rua das Acácias, 120 · Serro - MG', 0)">+ Adicionar ambiente</button>
@@ -97,6 +101,10 @@
             <div>
               <button class="btn-link" onclick="abrirEditarEndereco(0, { nomeFantasia: 'Queijaria Veia Azul', logradouro: 'Estrada do Queijo Artesanal', numero: '51', cidade: 'Araxá', estado: 'MG' })">Editar</button>
             </div>
+          </div>
+          <div class="ambientes-header">
+            <span>Ambientes</span>
+            <button class="btn-link" onclick="abrirEditarAmbientes(0, { endereco: 'Estrada do Queijo Artesanal, 51 · Araxá - MG', ambientes: ['Sala de Cura Gorgonzola'] })">Editar</button>
           </div>
           <p class="ambiente"><span class="bolinha">●</span> Sala de Cura Gorgonzola</p>
           <button class="btn-tracejado" onclick="abrirAmbientes('Estrada do Queijo Artesanal, 51 · Araxá - MG', 0)">+ Adicionar ambiente</button>
@@ -159,7 +167,7 @@
         <button class="popup-fechar" onclick="fecharPopups()">✕</button>
       </div>
 
-      <div class="passos">
+      <div class="passos" id="div_passos_endereco">
         <span class="numero azul">1</span> <b>Endereço</b>
         <hr>
         <span class="numero">2</span> Ambientes
@@ -204,7 +212,7 @@
 
       <div class="popup-botoes">
         <button class="btn-branco" onclick="fecharPopups()">Cancelar</button>
-        <button class="btn-azul" onclick="proximo()">Próximo →</button>
+        <button class="btn-azul" id="btn_endereco" onclick="proximo()">Próximo →</button>
       </div>
     </div>
   </div>
@@ -213,11 +221,11 @@
   <div class="popup-fundo" id="popup_ambientes">
     <div class="popup">
       <div class="popup-header">
-        <h2>Ambientes</h2>
+        <h2 id="titulo_ambientes">Ambientes</h2>
         <button class="popup-fechar" onclick="fecharPopups()">✕</button>
       </div>
 
-      <div class="passos">
+      <div class="passos" id="div_passos_ambientes">
         <span class="numero amarelo">✓</span> Endereço
         <hr>
         <span class="numero azul">2</span> <b>Ambientes</b>
@@ -225,6 +233,13 @@
 
       <div class="destaque" id="div_endereco_ambientes"></div>
 
+      <!-- Só na edição: escolhe o ambiente antes de liberar os campos -->
+      <div id="div_escolher_ambiente">
+        <p class="popup-label">Ambiente</p>
+        <select class="popup-input" id="select_ambiente" onchange="escolherAmbiente()"></select>
+      </div>
+
+      <div id="div_campos_ambiente">
       <div class="linha">
         <div>
           <p class="popup-label">Nome principal</p>
@@ -260,11 +275,12 @@
           <input class="popup-input" id="input_umid_max" placeholder="98">
         </div>
       </div>
+      </div>
       <div class="popup-msg" id="div_msg_ambientes"></div>
 
       <div class="popup-botoes">
-        <button class="btn-branco" onclick="fecharPopups()">Pular</button>
-        <button class="btn-azul" onclick="salvarAmbiente()">Concluir</button>
+        <button class="btn-branco" id="btn_pular_ambiente" onclick="fecharPopups()">Pular</button>
+        <button class="btn-azul" id="btn_ambiente" onclick="salvarAmbiente()">Concluir</button>
       </div>
     </div>
   </div>
