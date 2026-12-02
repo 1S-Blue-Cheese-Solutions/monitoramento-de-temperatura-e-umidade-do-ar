@@ -9,5 +9,6 @@ router.put("/editarEmpresa/:idEmpresa", locaisController.editarEmpresa);
 router.post("/cadastrarEndereco/:idEmpresa", locaisController.cadastrarEndereco);
 router.put("/editarEndereco/:idEndereco", locaisController.editarEndereco);
 router.post("/cadastrarAmbiente/:idEndereco", locaisController.cadastrarAmbiente);
+router.put("/editarAmbiente/:idAmbiente", locaisController.editarAmbiente);
 
 module.exports = router;

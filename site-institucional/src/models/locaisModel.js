@@ -6,7 +6,8 @@ function listar(idCliente, idEmpresaAtual) {
   var instrucaoSql = `
     SELECT e.idEmpresa, e.nomeFantasia, e.cnpj,
       en.idEndereco, en.logradouro, en.numero, en.bairro, en.cidade, en.estado, en.cep,
-      a.idAmbienteProcesso, a.nomePrincipal
+      a.idAmbienteProcesso, a.nomePrincipal, a.nomeAuxiliar, a.descricao,
+      a.temperaturaMin, a.temperaturaMax, a.umidadeMin, a.umidadeMax
     FROM empresa AS e
       LEFT JOIN endereco AS en ON en.fkEmpresa = e.idEmpresa
       LEFT JOIN ambienteProcesso AS a ON a.fkEndereco = en.idEndereco
@@ -67,6 +68,16 @@ function cadastrarAmbiente(idEndereco, a) {
   return database.executar(instrucaoSql);
 }
 
+function editarAmbiente(idAmbiente, a) {
+  var instrucaoSql = `
+    UPDATE ambienteProcesso SET nomePrincipal = '${a.nomePrincipal}', nomeAuxiliar = '${a.nomeAuxiliar}',
+      descricao = '${a.descricao}', temperaturaMin = ${a.temperaturaMin}, temperaturaMax = ${a.temperaturaMax},
+      umidadeMin = ${a.umidadeMin}, umidadeMax = ${a.umidadeMax}
+    WHERE idAmbienteProcesso = ${idAmbiente};
+  `;
+  return database.executar(instrucaoSql);
+}
+
 module.exports = {
-  listar, cadastrarEmpresa, editarEmpresa, cadastrarEndereco, editarEndereco, cadastrarAmbiente
+  listar, cadastrarEmpresa, editarEmpresa, cadastrarEndereco, editarEndereco, cadastrarAmbiente, editarAmbiente
 };

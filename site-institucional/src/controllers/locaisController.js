@@ -90,6 +90,13 @@ function cadastrarAmbiente(req, res) {
   responder(res, locaisModel.cadastrarAmbiente(idEndereco, req.body));
 }
 
+function editarAmbiente(req, res) {
+  var idAmbiente = req.params.idAmbiente;
+  if (idInvalido(res, idAmbiente, "idAmbiente")) return;
+
+  responder(res, locaisModel.editarAmbiente(idAmbiente, req.body));
+}
+
 module.exports = {
-  listar, cadastrarEmpresa, editarEmpresa, cadastrarEndereco, editarEndereco, cadastrarAmbiente
+  listar, cadastrarEmpresa, editarEmpresa, cadastrarEndereco, editarEndereco, cadastrarAmbiente, editarAmbiente
 };
