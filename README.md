@@ -50,7 +50,7 @@ O projeto nasceu com **3 objetivos**:
 | Documentação | [Word](https://bandteccom-my.sharepoint.com/:w:/g/personal/igor_pereira_sptech_school/IQCqt9FMeYdbRJukiGQAj8gjAfKs-cL8G7m08feIw0PGads?e=Yv3O12) |
 | Protótipo do Site Institucional | [Figma](https://www.figma.com/design/x1H7kIV6jTcIsrpbcfmXkY/Prot%C3%B3tipo-Site-Institucional?t=VjGqwV4s5uzStGkh-1) |
 | Gerenciador de Tarefas | [Trello](https://trello.com/b/UveA5rzU/1s-blue-cheese-solutions) |
-| Slide de Apresentação | [Canva](https://canva.link/slide-bluecheese) |
+| Slide de Apresentação | [Canva]([https://canva.link/slide-bluecheese](https://www.canva.com/design/DAHcNW0kuJU/fjF4CMv-9Ia5xiWwFliVQw/edit)) |
 | Arduino | [Tinkercad](https://www.tinkercad.com/things/8F3M1LrF4G5-1s-blue-cheese-solutions?sharecode=fDw5O4h4axVky3vQgS56hJP7YLyChheD-giTP9izQ8A) |
 | Manual de instalação | [Manual](https://docs.google.com/document/d/1XI3gtbi2NIbu0xEa23AwDVnn0H_s0DlXzPy6d1_8ESI/edit?usp=sharing) |
 | Help Desk | [Jira](https://igor-fuchs-pereira.atlassian.net/jira/servicedesk/projects/BLUE/list?jql=(project%20%3D%20%22BLUE%22%20and%20statusCategory%20!%3D%20Done)%20or%20statusCategory%20%3D%20Done%0AORDER%20BY%20created%20ASC%2C%20status%20ASC) |
