@@ -7,9 +7,7 @@ function abrirNovoLogin() {
   input_login_novo.value = '';
   input_senha_novo.value = '';
   input_confirmar_novo.value = '';
-  let empresaAtual = sessionStorage.FK_EMPRESA;
-  let empresas = Array.from(select_sala_novo.options);
-  select_sala_novo.value = empresas.some(opcao => opcao.value === empresaAtual) ? empresaAtual : '';
+  select_sala_novo.value = sessionStorage.FK_EMPRESA || '';
   div_msg_novo.innerHTML = '';
   popup_novo_login.style.display = 'flex';
 }
@@ -28,7 +26,7 @@ function carregarEmpresas() {
     return;
   }
 
-  fetch(`/usuarioInterno/empresas/${idCliente}`)
+  fetch(`/usuarioInterno/empresas/${idCliente}?idEmpresa=${sessionStorage.FK_EMPRESA}`)
     .then(function (resposta) {
       if (resposta.status == 204) {
         return;
@@ -36,11 +34,17 @@ function carregarEmpresas() {
 
       if (resposta.ok) {
         resposta.json().then(function (empresas) {
-          for (let select of [select_sala_novo, select_sala_editar]) {
-            let escolha = new Option('Selecione uma empresa', '', true, true);
-            escolha.disabled = true;
-            select.replaceChildren(escolha, ...empresas.map(empresa => new Option(empresa.nomeFantasia, empresa.idEmpresa)));
+          let opcoes = '<option value="" disabled>Selecione uma empresa</option>';
+
+          for (let i = 0; i < empresas.length; i++) {
+            opcoes += `<option value="${empresas[i].idEmpresa}">${empresas[i].nomeFantasia}</option>`;
           }
+
+          select_sala_novo.innerHTML = opcoes;
+          select_sala_editar.innerHTML = opcoes;
+
+          // deixa a empresa atual de quem está logado já selecionada
+          select_sala_novo.value = sessionStorage.FK_EMPRESA || '';
         });
       } else {
         console.log("Erro ao listar empresas");
@@ -52,21 +56,21 @@ function carregarEmpresas() {
 }
 
 function criarLogin() {
-  let login = input_login_novo.value.trim();
+  let login = input_login_novo.value;
   let senha = input_senha_novo.value;
   let confirmar = input_confirmar_novo.value;
   let fkEmpresa = select_sala_novo.value;
 
   if (login == '') {
-    div_msg_novo.textContent = 'Informe um login';
-  } else if (login.length > 45 || !/^[^\s@]+@[^\s@]+\.com$/.test(login)) {
-    div_msg_novo.textContent = 'Informe um e-mail terminado em .com com até 45 caracteres.';
-  } else if (senha.length < 8 || senha.length > 45) {
-    div_msg_novo.textContent = 'A senha precisa ter entre 8 e 45 caracteres.';
+    div_msg_novo.innerHTML = 'Informe um login';
+  } else if (!(login.includes('@') && login.endsWith('.com'))) {
+    div_msg_novo.innerHTML = 'O login deve ser um e-mail (com \'@\' e terminando em \'.com\')';
+  } else if (senha.length < 8) {
+    div_msg_novo.innerHTML = 'A senha precisa ter pelo menos 8 caracteres';
   } else if (senha != confirmar) {
-    div_msg_novo.textContent = 'As senhas não coincidem';
+    div_msg_novo.innerHTML = 'As senhas não coincidem';
   } else if (fkEmpresa == '') {
-    div_msg_novo.textContent = 'Selecione uma empresa';
+    div_msg_novo.innerHTML = 'Selecione uma empresa';
   } else {
     div_msg_novo.innerHTML = '';
 
@@ -76,7 +80,7 @@ function criarLogin() {
       body: JSON.stringify({
         loginServer: login,
         senhaServer: senha,
-        confirmarSenhaServer: confirmar,
+        fkClienteServer: sessionStorage.FK_CLIENTE,
         fkEmpresaServer: fkEmpresa
       })
     }).then(function (resposta) {
@@ -85,7 +89,7 @@ function criarLogin() {
         listarUsuarios();
       } else {
         resposta.text().then(function (texto) {
-          div_msg_novo.textContent = texto || 'Erro ao criar login';
+          div_msg_novo.innerHTML = texto || 'Erro ao criar login';
         });
       }
     }).catch(function (erro) {
@@ -112,54 +116,70 @@ function salvarLogin() {
   }
 }
 
-function pegarIniciais(login) {
-  return login.split('@')[0].slice(0, 2).toUpperCase();
+function pegarIniciais(nome) {
+  let partes = nome.split(" ");
+  if (partes.length >= 2) {
+    return partes[0][0] + partes[1][0];
+  } else {
+    return partes[0][0] + partes[0][1];
+  }
 }
 
-async function listarUsuarios() {
-  let idCliente = sessionStorage.FK_CLIENTE;
-  let idUsuarioLogado = Number(sessionStorage.ID_USUARIO);
+function listarUsuarios() {
+  let idEmpresa = sessionStorage.FK_EMPRESA;
+  let idUsuarioLogado = sessionStorage.ID_USUARIO;
 
-  if (!idCliente) {
+  // sem login não busca (evita o 400 no console) e o exemplo do HTML continua na tela
+  if (!idEmpresa) {
     return;
   }
 
-  try {
-    let resposta = await fetch(`/usuarioInterno/listarPorCliente/${idCliente}`);
-    if (!resposta.ok) {
-      console.error('Erro ao listar usuários', resposta.status);
-      return;
-    }
+  fetch(`/usuarioInterno/listar/${idEmpresa}`)
+    .then(function (resposta) {
+      // 204: nenhum usuário, o exemplo continua na tela
+      if (resposta.status == 204) {
+        return;
+      }
 
-    let usuarios = await resposta.json();
-    let linhas = document.createDocumentFragment();
+      if (resposta.ok) {
+        resposta.json().then(function (usuarios) {
+          console.log(usuarios);
+          // só troca o exemplo quando vier pelo menos um usuário
+          if (usuarios.length == 0) {
+            return;
+          }
+          lista_usuarios.innerHTML = '';
 
-    for (let usuario of usuarios) {
-      let dono = usuario.cargo === 'Dono';
-      let tagVoce = usuario.idUsuario === idUsuarioLogado
-        ? '<span class="acesso-voce">Você</span>' : '';
-      let tagAdm = dono ? '<span class="acesso-adm">♙Administrador</span>' : '';
-      let linha = document.createElement('div');
-      linha.className = 'acesso';
-      linha.innerHTML = `
-        <span class="acesso-avatar"></span>
-        <b></b>
-        ${tagVoce}
-        ${tagAdm}
-        <span class="acesso-empresa"></span>
-        <button class="btn-link">Editar</button>
-      `;
-      linha.querySelector('.acesso-avatar').textContent = pegarIniciais(usuario.login);
-      linha.querySelector('b').textContent = usuario.login;
-      linha.querySelector('.acesso-empresa').textContent = dono ? 'Todas as empresas' : usuario.nomeFantasia;
-      linha.querySelector('.btn-link').addEventListener('click', function () {
-        abrirEditarLogin(usuario.login);
-      });
-      linhas.appendChild(linha);
-    }
+          for (let i = 0; i < usuarios.length; i++) {
+            let usuario = usuarios[i];
 
-    document.getElementById('lista_usuarios').replaceChildren(linhas);
-  } catch (erro) {
-    console.error('Erro ao listar usuários', erro);
-  }
+            let tagVoce = '';
+            if (usuario.idUsuario == idUsuarioLogado) {
+              tagVoce = '<span class="acesso-voce">Você</span>';
+            }
+
+            let tagAdm = '';
+            if (usuario.cargo == 'Dono') {
+              tagAdm = '<span class="acesso-adm">♙ Administrador</span>';
+            }
+
+            lista_usuarios.innerHTML += `
+              <div class="acesso">
+                <span class="acesso-avatar">${pegarIniciais(usuario.nome)}</span>
+                <b>${usuario.nome}</b>
+                ${tagVoce}
+                ${tagAdm}
+                <span class="acesso-empresa">${usuario.nomeFantasia}</span>
+                <button class="btn-link" onclick="abrirEditarLogin('${usuario.login}')">Editar</button>
+              </div>
+            `;
+          }
+        });
+      } else {
+        console.log("Erro ao listar usuários");
+      }
+    })
+    .catch(function (erro) {
+      console.log(erro);
+    });
 }

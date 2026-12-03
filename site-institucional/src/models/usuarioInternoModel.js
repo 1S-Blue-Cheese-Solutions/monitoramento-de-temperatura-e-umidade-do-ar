@@ -1,6 +1,6 @@
 var database = require("../database/config");
 
-function listarPorEmpresa(idEmpresa, idCliente) {
+function listarPorEmpresa(idEmpresa) {
     var instrucaoSql = `
         SELECT u.idUsuario, u.login, u.cargo, u.fkEmpresa,
             CASE WHEN u.cargo = 'Dono' THEN c.nome ELSE u.login END AS nome,
@@ -8,46 +8,34 @@ function listarPorEmpresa(idEmpresa, idCliente) {
         FROM usuario u
         JOIN cliente c ON u.fkCliente = c.idCliente
         JOIN empresa e ON u.fkEmpresa = e.idEmpresa
-        WHERE u.fkEmpresa = ? AND u.fkCliente = ?;
+        WHERE u.fkEmpresa = ${idEmpresa};
     `;
-    return database.executar(instrucaoSql, [idEmpresa, idCliente]);
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
 }
 
-function listarEmpresas(idCliente, idEmpresa = null) {
+function listarEmpresas(idCliente, idEmpresaAtual) {
     var instrucaoSql = `
         SELECT idEmpresa, nomeFantasia
         FROM empresa
-        WHERE fkCliente = ? AND (? IS NULL OR idEmpresa = ?)
+        WHERE fkCliente = ${idCliente} OR idEmpresa = ${idEmpresaAtual}
         ORDER BY nomeFantasia;
     `;
-    return database.executar(instrucaoSql, [idCliente, idEmpresa, idEmpresa]);
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
 }
 
 function cadastrar(login, senha, fkCliente, fkEmpresa) {
     var instrucaoSql = `
         INSERT INTO usuario (login, senha, cargo, fkCliente, fkEmpresa)
-        SELECT ?, ?, 'Funcionario', fkCliente, idEmpresa
-        FROM empresa
-        WHERE idEmpresa = ? AND fkCliente = ?;
+        VALUES ('${login}', '${senha}', 'Funcionario', ${fkCliente}, ${fkEmpresa});
     `;
-    return database.executar(instrucaoSql, [login, senha, fkEmpresa, fkCliente]);
-}
-
-function listarPorCliente(fkCliente, idEmpresa = null) {
-    var instrucaoSql = `
-        SELECT u.idUsuario, u.login, u.cargo, e.nomeFantasia
-        FROM usuario u
-        LEFT JOIN empresa e ON e.idEmpresa = u.fkEmpresa AND e.fkCliente = u.fkCliente
-        WHERE u.fkCliente = ? AND (? IS NULL OR e.idEmpresa = ?)
-        ORDER BY u.login
-    `;
-
-    return database.executar(instrucaoSql, [fkCliente, idEmpresa, idEmpresa]);
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
 }
 
 module.exports = {
     listarPorEmpresa,
     listarEmpresas,
-    cadastrar,
-    listarPorCliente
+    cadastrar
 };

@@ -2,8 +2,18 @@ var especificaModel = require("../models/especificaModel");
 
 // Filtros - câmaras e sensores do cliente/empresa logado
 function filtros(req, res) {
-    especificaModel.filtros(req.usuario.fkCliente, req.empresaDoFuncionario)
-        .then(function (resultado) {
+var fkCliente = req.params.fkCliente;
+var fkEmpresa = req.params.fkEmpresa;
+
+    if (fkCliente == undefined || fkCliente == "undefined" || isNaN(Number(fkCliente))) {
+        return res.status(400).send("Seu fkCliente está undefined!");
+    }
+    // usuário sem empresa: busca só pelas empresas do cliente
+    if (isNaN(Number(fkEmpresa))) {
+        fkEmpresa = 0;
+    }
+
+        especificaModel.filtros(Number(fkCliente), Number(fkEmpresa)).then(function (resultado) {
             if (resultado.length > 0) {
                 res.status(200).json(resultado);
             } else {
@@ -375,8 +385,17 @@ var fkAmbienteProcesso = req.params.fkAmbienteProcesso;
 }
 
 function alertaUltimasLeituras(req, res) {
-    especificaModel.alertaUltimasLeituras(req.usuario.fkCliente, req.empresaDoFuncionario)
-        .then(function (resultado) {
+var fkCliente = req.params.fkCliente;
+var fkEmpresa = req.params.fkEmpresa;
+
+    if (fkCliente == undefined || fkCliente == "undefined" || isNaN(Number(fkCliente))) {
+        return res.status(400).send("Seu fkCliente está undefined!");
+    }
+    if (isNaN(Number(fkEmpresa))) {
+        fkEmpresa = 0;
+    }
+
+        especificaModel.alertaUltimasLeituras(Number(fkCliente), Number(fkEmpresa)).then(function (resultado) {
             if (resultado.length > 0) {
                 res.status(200).json(resultado);
             } else {

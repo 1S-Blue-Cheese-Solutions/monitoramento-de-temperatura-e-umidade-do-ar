@@ -24,7 +24,7 @@
     <span class="sidebar-avatar" id="avatar_usuario"></span>
     <span id="nome_usuario"></span>
       </div>
-      <a href="./index.html" onclick="limparSessao(event)">Sair</a>
+      <a href="./index.html" onclick="limparSessao()">Sair</a>
     </div>
   </div>
 
@@ -37,6 +37,20 @@
 <!-- Lista de logins -->
 <!-- Exemplo: fica na tela até a API devolver pelo menos um usuário -->
 <div class="acessos-lista" id="lista_usuarios" >
+  <div class="acesso">
+    <span class="acesso-avatar">MA</span>
+    <b>Marcos Almeida</b>
+    <span class="acesso-voce">Você</span>
+    <span class="acesso-adm">♙ Administrador</span>
+    <span class="acesso-empresa">Queijaria Serra Azul</span>
+    <button class="btn-link" onclick="abrirEditarLogin(sessionStorage.NOME_CLIENTE)">Editar</button>
+  </div>
+  <div class="acesso">
+    <span class="acesso-avatar">PR</span>
+    <b>Pedro Ramirez</b>
+    <span class="acesso-empresa">Queijaria Serra Azul</span>
+    <button class="btn-link" onclick="abrirEditarLogin(sessionStorage.NOME_CLIENTE)"></button>
+  </div>
 </div>
 
   <!-- Pop-up: Novo login -->

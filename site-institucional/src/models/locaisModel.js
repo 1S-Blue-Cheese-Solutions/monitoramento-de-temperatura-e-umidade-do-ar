@@ -1,7 +1,8 @@
 var database = require("../database/config");
 
+// Empresas do cliente + a empresa atual do usuário logado.
 // LEFT JOIN no endereço para mostrar também a empresa criada no cadastro, que ainda não tem endereço.
-function listar(idCliente, idEmpresa) {
+function listar(idCliente, idEmpresaAtual) {
   var instrucaoSql = `
     SELECT e.idEmpresa, e.nomeFantasia, e.cnpj,
       en.idEndereco, en.logradouro, en.numero, en.bairro, en.cidade, en.estado, en.cep,
@@ -10,71 +11,71 @@ function listar(idCliente, idEmpresa) {
     FROM empresa AS e
       LEFT JOIN endereco AS en ON en.fkEmpresa = e.idEmpresa
       LEFT JOIN ambienteProcesso AS a ON a.fkEndereco = en.idEndereco
-    WHERE e.fkCliente = ? AND (? IS NULL OR e.idEmpresa = ?)
+    WHERE e.fkCliente = ${idCliente} OR e.idEmpresa = ${idEmpresaAtual}
     ORDER BY e.nomeFantasia, en.idEndereco, a.idAmbienteProcesso;
   `;
-  return database.executar(instrucaoSql, [idCliente, idEmpresa, idEmpresa]);
+  return database.executar(instrucaoSql);
 }
 
 // Insere a empresa e depois o endereço dela; devolve os dois ids
 async function cadastrarEmpresa(idCliente, e, en) {
   var sqlEmpresa = `
     INSERT INTO empresa (nomeFantasia, cnpj, fkCliente)
-    VALUES (?, ?, ?);
+    VALUES ('${e.nomeFantasia}', '${e.cnpj}', ${idCliente});
   `;
-  var resultadoEmpresa = await database.executar(sqlEmpresa, [e.nomeFantasia, e.cnpj, idCliente]);
+  var resultadoEmpresa = await database.executar(sqlEmpresa);
   var idEmpresa = resultadoEmpresa.insertId;
 
-  var resultadoEndereco = await cadastrarEndereco(idEmpresa, en);
+  var sqlEndereco = `
+    INSERT INTO endereco (logradouro, numero, bairro, cidade, estado, cep, fkEmpresa)
+    VALUES ('${en.logradouro}', '${en.numero}', '${en.bairro}', '${en.cidade}', '${en.estado}', '${en.cep}', ${idEmpresa});
+  `;
+  var resultadoEndereco = await database.executar(sqlEndereco);
 
   return { idEmpresa: idEmpresa, idEndereco: resultadoEndereco.insertId };
 }
 
 function editarEmpresa(idEmpresa, e) {
   var instrucaoSql = `
-    UPDATE empresa SET nomeFantasia = ?, cnpj = ?
-    WHERE idEmpresa = ?;
+    UPDATE empresa SET nomeFantasia = '${e.nomeFantasia}', cnpj = '${e.cnpj}'
+    WHERE idEmpresa = ${idEmpresa};
   `;
-  return database.executar(instrucaoSql, [e.nomeFantasia, e.cnpj, idEmpresa]);
+  return database.executar(instrucaoSql);
 }
 
 function cadastrarEndereco(idEmpresa, en) {
   var instrucaoSql = `
     INSERT INTO endereco (logradouro, numero, bairro, cidade, estado, cep, fkEmpresa)
-    VALUES (?, ?, ?, ?, ?, ?, ?);
+    VALUES ('${en.logradouro}', '${en.numero}', '${en.bairro}', '${en.cidade}', '${en.estado}', '${en.cep}', ${idEmpresa});
   `;
-  return database.executar(instrucaoSql, [en.logradouro, en.numero ?? null, en.bairro, en.cidade, en.estado, en.cep, idEmpresa]);
+  return database.executar(instrucaoSql);
 }
 
 function editarEndereco(idEndereco, en) {
   var instrucaoSql = `
-    UPDATE endereco SET logradouro = ?, numero = ?, bairro = ?, cidade = ?, estado = ?, cep = ?
-    WHERE idEndereco = ?;
+    UPDATE endereco SET logradouro = '${en.logradouro}', numero = '${en.numero}', bairro = '${en.bairro}',
+      cidade = '${en.cidade}', estado = '${en.estado}', cep = '${en.cep}'
+    WHERE idEndereco = ${idEndereco};
   `;
-  return database.executar(instrucaoSql, [en.logradouro, en.numero ?? null, en.bairro, en.cidade, en.estado, en.cep, idEndereco]);
+  return database.executar(instrucaoSql);
 }
 
 function cadastrarAmbiente(idEndereco, a) {
   var instrucaoSql = `
     INSERT INTO ambienteProcesso (nomePrincipal, nomeAuxiliar, descricao, temperaturaMin, temperaturaMax, umidadeMin, umidadeMax, fkEndereco)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+    VALUES ('${a.nomePrincipal}', '${a.nomeAuxiliar}', '${a.descricao}', ${a.temperaturaMin}, ${a.temperaturaMax}, ${a.umidadeMin}, ${a.umidadeMax}, ${idEndereco});
   `;
-  return database.executar(instrucaoSql, [
-    a.nomePrincipal, a.nomeAuxiliar ?? null, a.descricao ?? null,
-    a.temperaturaMin, a.temperaturaMax, a.umidadeMin, a.umidadeMax, idEndereco
-  ]);
+  return database.executar(instrucaoSql);
 }
 
 function editarAmbiente(idAmbiente, a) {
   var instrucaoSql = `
-    UPDATE ambienteProcesso SET nomePrincipal = ?, nomeAuxiliar = ?, descricao = ?,
-      temperaturaMin = ?, temperaturaMax = ?, umidadeMin = ?, umidadeMax = ?
-    WHERE idAmbienteProcesso = ?;
+    UPDATE ambienteProcesso SET nomePrincipal = '${a.nomePrincipal}', nomeAuxiliar = '${a.nomeAuxiliar}',
+      descricao = '${a.descricao}', temperaturaMin = ${a.temperaturaMin}, temperaturaMax = ${a.temperaturaMax},
+      umidadeMin = ${a.umidadeMin}, umidadeMax = ${a.umidadeMax}
+    WHERE idAmbienteProcesso = ${idAmbiente};
   `;
-  return database.executar(instrucaoSql, [
-    a.nomePrincipal, a.nomeAuxiliar ?? null, a.descricao ?? null,
-    a.temperaturaMin, a.temperaturaMax, a.umidadeMin, a.umidadeMax, idAmbiente
-  ]);
+  return database.executar(instrucaoSql);
 }
 
 module.exports = {

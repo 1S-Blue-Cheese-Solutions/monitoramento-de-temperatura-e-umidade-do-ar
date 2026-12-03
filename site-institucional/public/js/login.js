@@ -22,6 +22,10 @@ function entrar() {
         return false;
     }
 
+    console.log("FORM LOGIN: ", emailVar);
+    console.log("FORM SENHA: ", senhaVar);
+
+
     fetch("/usuarios/autenticar", {
         method: "POST",
         headers: {

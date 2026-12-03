@@ -13,10 +13,11 @@ function filtros(fkCliente, fkEmpresa) {
         join ambienteProcesso as a on a.fkEndereco = en.idEndereco
         left join sensorAmbiente as s on s.fkAmbienteProcesso = a.idAmbienteProcesso
             and s.dtRemocao is null
-    where e.fkCliente = ? and (? is null or e.idEmpresa = ?)
+    where e.fkCliente = ${fkCliente} or e.idEmpresa = ${fkEmpresa}
     order by a.idAmbienteProcesso, s.idSensorAmbiente;`
 
-    return database.executar(instrucaoSql, [fkCliente, fkEmpresa, fkEmpresa]);
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
 }
 
 // Kpi 1 - temperatura atual
@@ -384,12 +385,13 @@ function alertaUltimasLeituras(fkCliente, fkEmpresa) {
             join ambienteProcesso as a on l.fkAmbienteProcesso = a.idAmbienteProcesso
             join endereco as en on a.fkEndereco = en.idEndereco
             join empresa as e on en.fkEmpresa = e.idEmpresa
-        where e.fkCliente = ? and (? is null or e.idEmpresa = ?)
+        where e.fkCliente = ${fkCliente} or e.idEmpresa = ${fkEmpresa}
     ) as ultimas
     where posicao <= 3
     group by idAmbienteProcesso, idSensorAmbiente;`
 
-    return database.executar(instrucaoSql, [fkCliente, fkEmpresa, fkEmpresa]);
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
 }
 
 module.exports = {

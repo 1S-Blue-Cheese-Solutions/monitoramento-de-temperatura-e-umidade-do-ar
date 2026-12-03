@@ -22,16 +22,21 @@ function idInvalido(res, id, nome) {
 }
 
 function listar(req, res) {
-  responder(res, locaisModel.listar(req.usuario.fkCliente, req.empresaDoFuncionario));
+  var idCliente = req.params.idCliente;
+  if (idInvalido(res, idCliente, "idCliente")) return;
+
+  // empresa atual de quem está logado (vem como ?idEmpresa=); 0 quando não vier
+  var idEmpresaAtual = Number(req.query.idEmpresa) || 0;
+
+  responder(res, locaisModel.listar(idCliente, idEmpresaAtual));
 }
 
+// Cria a empresa junto com o endereço (o endereço é obrigatório para ela aparecer na tela)
 function cadastrarEmpresa(req, res) {
-  if (req.usuario.cargo !== "Dono") {
-    return res.status(403).send("Somente o Dono pode cadastrar empresas.");
-  }
-
   var e = req.body;
   var en = e.endereco || {};
+
+  if (idInvalido(res, e.fkCliente, "fkCliente")) return;
 
   if (!e.nomeFantasia) {
     return res.status(400).send("Preencha o nome fantasia!");
@@ -43,7 +48,7 @@ function cadastrarEmpresa(req, res) {
     return res.status(400).send("Endereço incompleto!");
   }
 
-  locaisModel.cadastrarEmpresa(req.usuario.fkCliente, e, en)
+  locaisModel.cadastrarEmpresa(e.fkCliente, e, en)
     .then(function (resultado) {
       res.status(201).json(resultado);
     })

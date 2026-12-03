@@ -41,12 +41,12 @@ function formatarCnpj(cnpj) {
 }
 
 function startMeusLocais() {
-  btn_nova_empresa.hidden = sessionStorage.CARGO_USUARIO !== 'Dono';
+  // sem login não busca (evita o 400 no console) e o exemplo do HTML continua na tela
   if (!sessionStorage.FK_CLIENTE) {
     return;
   }
 
-  fetch(`/locais/listar/${sessionStorage.FK_CLIENTE}`)
+  fetch(`/locais/listar/${sessionStorage.FK_CLIENTE}?idEmpresa=${sessionStorage.FK_EMPRESA}`)
     .then(function (resposta) {
       if (!resposta.ok) {
         throw new Error("Erro ao buscar locais!");
@@ -54,8 +54,11 @@ function startMeusLocais() {
       return resposta.json();
     })
     .then(function (dados) {
-      locais = dados;
-      mostrarLocais();
+      // só troca o exemplo quando a API devolver pelo menos uma linha;
+      if (dados.length > 0) {
+        locais = dados;
+        mostrarLocais();
+      }
     })
     .catch(function (erro) {
       console.log(`#ERRO: ${erro}`);
@@ -334,6 +337,7 @@ function cadastrarEmpresaComEndereco(endereco) {
     body: JSON.stringify({
       nomeFantasia: empresaNova.nomeFantasia,
       cnpj: empresaNova.cnpj,
+      fkCliente: sessionStorage.FK_CLIENTE,
       endereco: endereco
     })
   }).then(function (resposta) {

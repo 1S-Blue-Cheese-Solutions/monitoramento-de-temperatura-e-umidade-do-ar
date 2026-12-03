@@ -24,7 +24,7 @@
     <span class="sidebar-avatar" id="avatar_usuario"></span>
     <span id="nome_usuario"></span>
       </div>
-      <a href="./index.html" onclick="limparSessao(event)">Sair</a>
+      <a href="./index.html" onclick="limparSessao()">Sair</a>
     </div>
   </div>
 
@@ -32,10 +32,85 @@
   <div class="locais">
     <div class="locais-header">
       <h1>Meus locais</h1>
-      <button class="btn-azul" id="btn_nova_empresa" onclick="abrirNovaEmpresa()">+ Nova empresa</button>
+      <button class="btn-azul" onclick="abrirNovaEmpresa()">+ Nova empresa</button>
     </div>
 
-    <div id="div_locais"></div>
+    <!-- Exemplo: fica na tela até a API devolver pelo menos uma empresa (id 0 = exemplo, não salva no banco) -->
+    <div id="div_locais">
+      <div class="empresa-header">
+        <div>
+          <h2>Laticínios Serra Azul</h2>
+          <p>CNPJ 12.345.678/0001-90</p>
+        </div>
+        <div>
+          <button class="btn-link" onclick="abrirEditarEmpresa(0, { nomeFantasia: 'Laticínios Serra Azul', cnpj: '12345678000190' })">Editar empresa</button>
+          <button class="btn-branco" onclick="abrirNovoEndereco(0, { nomeFantasia: 'Laticínios Serra Azul' })">+ Novo endereço</button>
+        </div>
+      </div>
+      <div class="enderecos">
+        <div class="endereco-card">
+          <div class="endereco-header">
+            <div>
+              <h3>Rua das Acácias, 120</h3>
+              <p>Serro - MG</p>
+            </div>
+            <div>
+              <button class="btn-link" onclick="abrirEditarEndereco(0, { nomeFantasia: 'Laticínios Serra Azul', logradouro: 'Rua das Acácias', numero: '120', cidade: 'Serro', estado: 'MG' })">Editar</button>
+            </div>
+          </div>
+          <div class="ambientes-header">
+            <span>Ambientes</span>
+            <button class="btn-link" onclick="abrirEditarAmbientes(0, { endereco: 'Rua das Acácias, 120 · Serro - MG', ambientes: ['Sala de Maturação 1', 'Sala de Maturação 2'] })">Editar</button>
+          </div>
+          <p class="ambiente"><span class="bolinha">●</span> Sala de Maturação 1</p>
+          <p class="ambiente"><span class="bolinha">●</span> Sala de Maturação 2</p>
+          <button class="btn-tracejado" onclick="abrirAmbientes('Rua das Acácias, 120 · Serro - MG', 0)">+ Adicionar ambiente</button>
+        </div>
+        <div class="endereco-card">
+          <div class="endereco-header">
+            <div>
+              <h3>Avenida Tiradentes, 845</h3>
+              <p>Poços de Caldas - MG</p>
+            </div>
+            <div>
+              <button class="btn-link" onclick="abrirEditarEndereco(0, { nomeFantasia: 'Laticínios Serra Azul', logradouro: 'Avenida Tiradentes', numero: '845', cidade: 'Poços de Caldas', estado: 'MG' })">Editar</button>
+            </div>
+          </div>
+          <p class="vazio">Nenhum ambiente cadastrado.</p>
+          <button class="btn-tracejado" onclick="abrirAmbientes('Avenida Tiradentes, 845 · Poços de Caldas - MG', 0)">+ Adicionar ambiente</button>
+        </div>
+      </div>
+
+      <div class="empresa-header">
+        <div>
+          <h2>Queijaria Veia Azul</h2>
+          <p>CNPJ 23.456.789/0001-01</p>
+        </div>
+        <div>
+          <button class="btn-link" onclick="abrirEditarEmpresa(0, { nomeFantasia: 'Queijaria Veia Azul', cnpj: '23456789000101' })">Editar empresa</button>
+          <button class="btn-branco" onclick="abrirNovoEndereco(0, { nomeFantasia: 'Queijaria Veia Azul' })">+ Novo endereço</button>
+        </div>
+      </div>
+      <div class="enderecos">
+        <div class="endereco-card">
+          <div class="endereco-header">
+            <div>
+              <h3>Estrada do Queijo Artesanal, 51</h3>
+              <p>Araxá - MG</p>
+            </div>
+            <div>
+              <button class="btn-link" onclick="abrirEditarEndereco(0, { nomeFantasia: 'Queijaria Veia Azul', logradouro: 'Estrada do Queijo Artesanal', numero: '51', cidade: 'Araxá', estado: 'MG' })">Editar</button>
+            </div>
+          </div>
+          <div class="ambientes-header">
+            <span>Ambientes</span>
+            <button class="btn-link" onclick="abrirEditarAmbientes(0, { endereco: 'Estrada do Queijo Artesanal, 51 · Araxá - MG', ambientes: ['Sala de Cura Gorgonzola'] })">Editar</button>
+          </div>
+          <p class="ambiente"><span class="bolinha">●</span> Sala de Cura Gorgonzola</p>
+          <button class="btn-tracejado" onclick="abrirAmbientes('Estrada do Queijo Artesanal, 51 · Araxá - MG', 0)">+ Adicionar ambiente</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Pop-up: Nova empresa -->

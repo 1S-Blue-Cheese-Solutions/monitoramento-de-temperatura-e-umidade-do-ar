@@ -1,55 +1,63 @@
 var usuarioModel = require("../models/usuarioModel");
 
-async function autenticar(req, res) {
-    var { emailServer: email, senhaServer: senha } = req.body || {};
+function autenticar(req, res) {
+    var email = req.body.emailServer;
+    var senha = req.body.senhaServer;
 
-    if (typeof email !== "string" || !email || typeof senha !== "string" || !senha) {
-        return res.status(400).send("Informe o e-mail e a senha.");
+    if (email == undefined) {
+        res.status(400).send("Seu email está undefined!");
+    } else if (senha == undefined) {
+        res.status(400).send("Sua senha está indefinida!");
+    } else {
+
+        usuarioModel.autenticar(email, senha)
+            .then(
+                function (resultadoAutenticar) {
+                    console.log(`\nResultados encontrados: ${resultadoAutenticar.length}`);
+                    console.log(`Resultados: ${JSON.stringify(resultadoAutenticar)}`); // transforma JSON em String
+
+                    if (resultadoAutenticar.length == 1) {
+                        console.log(resultadoAutenticar);
+
+                        // substituir o código abaixo e o código comentado pelo model de informações referentes ao projeto
+                        res.status(200).json({
+                            id: resultadoAutenticar[0].idUsuario,
+                            email: resultadoAutenticar[0].login,
+                            fkCliente: resultadoAutenticar[0].fkCliente,
+                            fkEmpresa: resultadoAutenticar[0].fkEmpresa,
+                            cargo: resultadoAutenticar[0].cargo,
+                            nome: resultadoAutenticar[0].nome
+                        });
+                        
+                        // aquarioModel.buscarAquariosPorEmpresa(resultadoAutenticar[0].empresaId)
+                        //     .then((resultadoAquarios) => {
+                        //         if (resultadoAquarios.length > 0) {
+                        //             res.json({
+                        //                 id: resultadoAutenticar[0].id,
+                        //                 email: resultadoAutenticar[0].email,
+                        //                 nome: resultadoAutenticar[0].nome,
+                        //                 senha: resultadoAutenticar[0].senha,
+                        //                 aquarios: resultadoAquarios
+                        //             });
+                        //         } else {
+                        //             res.status(204).json({ aquarios: [] });
+                        //         }
+                        //     })
+                    } else if (resultadoAutenticar.length == 0) {
+                        res.status(403).send("E-mail e/ou senha inválido(s)");
+                    } else {
+                        res.status(403).send("Mais de um usuário com o mesmo login e senha!");
+                    }
+                }
+            ).catch(
+                function (erro) {
+                    console.log(erro);
+                    console.log("\nHouve um erro ao realizar o login! Erro: ", erro.sqlMessage);
+                    res.status(500).json(erro.sqlMessage);
+                }
+            );
     }
 
-    try {
-        var usuarios = await usuarioModel.autenticar(email, senha);
-        if (usuarios.length !== 1) {
-            return res.status(403).send("E-mail e/ou senha inválido(s)");
-        }
-
-        var usuario = usuarios[0];
-        req.session.regenerate(function (erro) {
-            if (erro) {
-                return res.status(500).send("Erro ao iniciar a sessão.");
-            }
-
-            req.session.usuario = {
-                idUsuario: usuario.idUsuario,
-                fkCliente: usuario.fkCliente,
-                fkEmpresa: usuario.fkEmpresa,
-                cargo: usuario.cargo
-            };
-
-            res.status(200).json({
-                id: usuario.idUsuario,
-                email: usuario.login,
-                fkCliente: usuario.fkCliente,
-                fkEmpresa: usuario.fkEmpresa,
-                cargo: usuario.cargo,
-                nome: usuario.nome
-            });
-        });
-    } catch (erro) {
-        console.error("Erro ao autenticar usuário:", erro.code || erro.name);
-        res.status(500).send("Erro ao realizar o login.");
-    }
-}
-
-function sair(req, res) {
-    req.session.destroy(function (erro) {
-        if (erro) {
-            return res.status(500).send("Erro ao encerrar a sessão.");
-        }
-
-        res.clearCookie("sessao");
-        res.sendStatus(204);
-    });
 }
 
 function cadastrar(req, res) {
@@ -100,6 +108,5 @@ function cadastrar(req, res) {
 
 module.exports = {
     autenticar,
-    sair,
     cadastrar
 }
