@@ -77,8 +77,26 @@ function cadastrar(req, res) {
     }
 }
 
+function listarPorCliente(req, res) {
+    var fkCliente = Number(req.params.fkCliente);
+
+    if (!Number.isSafeInteger(fkCliente) || fkCliente <= 0) {
+        return res.status(400).json({ mensagem: "ID do cliente inválido" });
+    }
+
+    return usuarioInternoModel.listarPorCliente(fkCliente)
+        .then(function (usuarios) {
+            return res.status(200).json(usuarios);
+        })
+        .catch(function (erro) {
+            console.error(erro);
+            return res.status(500).json({ mensagem: "Erro ao listar usuários" });
+        });
+}
+
 module.exports = {
     listarPorEmpresa,
     listarEmpresas,
-    cadastrar
+    cadastrar,
+    listarPorCliente
 };
