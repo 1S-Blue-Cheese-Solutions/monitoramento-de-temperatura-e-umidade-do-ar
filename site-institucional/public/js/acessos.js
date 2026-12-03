@@ -116,70 +116,54 @@ function salvarLogin() {
   }
 }
 
-function pegarIniciais(nome) {
-  let partes = nome.split(" ");
-  if (partes.length >= 2) {
-    return partes[0][0] + partes[1][0];
-  } else {
-    return partes[0][0] + partes[0][1];
-  }
+function pegarIniciais(login) {
+  return login.split('@')[0].slice(0, 2).toUpperCase();
 }
 
-function listarUsuarios() {
-  let idEmpresa = sessionStorage.FK_EMPRESA;
-  let idUsuarioLogado = sessionStorage.ID_USUARIO;
+async function listarUsuarios() {
+  let idCliente = sessionStorage.FK_CLIENTE;
+  let idUsuarioLogado = Number(sessionStorage.ID_USUARIO);
 
-  // sem login não busca (evita o 400 no console) e o exemplo do HTML continua na tela
-  if (!idEmpresa) {
+  if (!idCliente) {
     return;
   }
 
-  fetch(`/usuarioInterno/listar/${idEmpresa}`)
-    .then(function (resposta) {
-      // 204: nenhum usuário, o exemplo continua na tela
-      if (resposta.status == 204) {
-        return;
-      }
+  try {
+    let resposta = await fetch(`/usuarioInterno/listarPorCliente/${idCliente}`);
+    if (!resposta.ok) {
+      console.error('Erro ao listar usuários', resposta.status);
+      return;
+    }
 
-      if (resposta.ok) {
-        resposta.json().then(function (usuarios) {
-          console.log(usuarios);
-          // só troca o exemplo quando vier pelo menos um usuário
-          if (usuarios.length == 0) {
-            return;
-          }
-          lista_usuarios.innerHTML = '';
+    let usuarios = await resposta.json();
+    let linhas = document.createDocumentFragment();
 
-          for (let i = 0; i < usuarios.length; i++) {
-            let usuario = usuarios[i];
+    for (let usuario of usuarios) {
+      let dono = usuario.cargo === 'Dono';
+      let tagVoce = usuario.idUsuario === idUsuarioLogado
+        ? '<span class="acesso-voce">Você</span>' : '';
+      let tagAdm = dono ? '<span class="acesso-adm">♙Administrador</span>' : '';
+      let linha = document.createElement('div');
+      linha.className = 'acesso';
+      linha.innerHTML = `
+        <span class="acesso-avatar"></span>
+        <b></b>
+        ${tagVoce}
+        ${tagAdm}
+        <span class="acesso-empresa"></span>
+        <button class="btn-link">Editar</button>
+      `;
+      linha.querySelector('.acesso-avatar').textContent = pegarIniciais(usuario.login);
+      linha.querySelector('b').textContent = usuario.login;
+      linha.querySelector('.acesso-empresa').textContent = dono ? 'Todas as empresas' : usuario.nomeFantasia;
+      linha.querySelector('.btn-link').addEventListener('click', function () {
+        abrirEditarLogin(usuario.login);
+      });
+      linhas.appendChild(linha);
+    }
 
-            let tagVoce = '';
-            if (usuario.idUsuario == idUsuarioLogado) {
-              tagVoce = '<span class="acesso-voce">Você</span>';
-            }
-
-            let tagAdm = '';
-            if (usuario.cargo == 'Dono') {
-              tagAdm = '<span class="acesso-adm">♙ Administrador</span>';
-            }
-
-            lista_usuarios.innerHTML += `
-              <div class="acesso">
-                <span class="acesso-avatar">${pegarIniciais(usuario.nome)}</span>
-                <b>${usuario.nome}</b>
-                ${tagVoce}
-                ${tagAdm}
-                <span class="acesso-empresa">${usuario.nomeFantasia}</span>
-                <button class="btn-link" onclick="abrirEditarLogin('${usuario.login}')">Editar</button>
-              </div>
-            `;
-          }
-        });
-      } else {
-        console.log("Erro ao listar usuários");
-      }
-    })
-    .catch(function (erro) {
-      console.log(erro);
-    });
+    document.getElementById('lista_usuarios').replaceChildren(linhas);
+  } catch (erro) {
+    console.error('Erro ao listar usuários', erro);
+  }
 }
