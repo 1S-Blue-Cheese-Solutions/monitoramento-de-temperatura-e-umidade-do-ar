@@ -4,7 +4,16 @@ var caminho_env = process.env.NODE_ENV === 'dev' ? '.env.dev' : '.env';
 
 require("dotenv").config({ path: caminho_env });
 
+if (!process.env.SESSION_SECRET) {
+    require("dotenv").config({ path: ".env.session", override: true });
+}
+
+if (!process.env.SESSION_SECRET) {
+    throw new Error("Configure SESSION_SECRET no ambiente da aplicação ou em .env.session.");
+}
+
 var express = require("express");
+var session = require("express-session");
 var cors = require("cors");
 var path = require("path");
 var PORTA_APP = process.env.APP_PORT;
@@ -24,6 +33,14 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, "public")));
 
 app.use(cors());
+
+app.use(session({
+    name: "sessao",
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: { httpOnly: true, sameSite: "lax", secure: "auto" }
+}));
 
 app.use("/", indexRouter);
 app.use("/usuarios", usuarioRouter);

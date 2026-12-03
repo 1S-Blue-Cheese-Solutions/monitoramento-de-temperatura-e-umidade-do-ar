@@ -27,8 +27,20 @@ function validarSessao() {
     }
 }
 
-function limparSessao() {
-    sessionStorage.clear();
+async function limparSessao(evento) {
+    evento.preventDefault();
+
+    try {
+        const resposta = await fetch('/usuarios/sair', { method: 'POST' });
+        if (!resposta.ok) {
+            throw new Error('Erro ao encerrar a sessão.');
+        }
+
+        sessionStorage.clear();
+        window.location.assign('./index.html');
+    } catch {
+        alert('Não foi possível sair. Tente novamente.');
+    }
 }
 
 function mostrarPopup(mensagem) {
