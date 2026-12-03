@@ -38,7 +38,7 @@ O projeto nasceu com **3 objetivos**:
 </div>
 
 <div align="center">
-  <img src=".docs/.assets/Diagrama_de_solucao_tecnica.png" alt="Diagrama de solução técnica da Blue Cheese Solutions" width="800" />
+  <img src=".docs/.assets/Blue Cheese - Sprint 3.png" alt="Diagrama de solução técnica da Blue Cheese Solutions" width="800" />
 </div>
 
 ## 🔗 Links
