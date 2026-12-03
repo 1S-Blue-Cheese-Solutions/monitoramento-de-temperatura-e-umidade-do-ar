@@ -7,7 +7,9 @@ function abrirNovoLogin() {
   input_login_novo.value = '';
   input_senha_novo.value = '';
   input_confirmar_novo.value = '';
-  select_sala_novo.value = sessionStorage.FK_EMPRESA || '';
+  let empresaAtual = sessionStorage.FK_EMPRESA;
+  let empresas = Array.from(select_sala_novo.options);
+  select_sala_novo.value = empresas.some(opcao => opcao.value === empresaAtual) ? empresaAtual : '';
   div_msg_novo.innerHTML = '';
   popup_novo_login.style.display = 'flex';
 }
@@ -26,7 +28,7 @@ function carregarEmpresas() {
     return;
   }
 
-  fetch(`/usuarioInterno/empresas/${idCliente}?idEmpresa=${sessionStorage.FK_EMPRESA}`)
+  fetch(`/usuarioInterno/empresas/${idCliente}`)
     .then(function (resposta) {
       if (resposta.status == 204) {
         return;
@@ -34,17 +36,11 @@ function carregarEmpresas() {
 
       if (resposta.ok) {
         resposta.json().then(function (empresas) {
-          let opcoes = '<option value="" disabled>Selecione uma empresa</option>';
-
-          for (let i = 0; i < empresas.length; i++) {
-            opcoes += `<option value="${empresas[i].idEmpresa}">${empresas[i].nomeFantasia}</option>`;
+          for (let select of [select_sala_novo, select_sala_editar]) {
+            let escolha = new Option('Selecione uma empresa', '', true, true);
+            escolha.disabled = true;
+            select.replaceChildren(escolha, ...empresas.map(empresa => new Option(empresa.nomeFantasia, empresa.idEmpresa)));
           }
-
-          select_sala_novo.innerHTML = opcoes;
-          select_sala_editar.innerHTML = opcoes;
-
-          // deixa a empresa atual de quem está logado já selecionada
-          select_sala_novo.value = sessionStorage.FK_EMPRESA || '';
         });
       } else {
         console.log("Erro ao listar empresas");
@@ -56,21 +52,21 @@ function carregarEmpresas() {
 }
 
 function criarLogin() {
-  let login = input_login_novo.value;
+  let login = input_login_novo.value.trim();
   let senha = input_senha_novo.value;
   let confirmar = input_confirmar_novo.value;
   let fkEmpresa = select_sala_novo.value;
 
   if (login == '') {
-    div_msg_novo.innerHTML = 'Informe um login';
-  } else if (!(login.includes('@') && login.endsWith('.com'))) {
-    div_msg_novo.innerHTML = 'O login deve ser um e-mail (com \'@\' e terminando em \'.com\')';
-  } else if (senha.length < 8) {
-    div_msg_novo.innerHTML = 'A senha precisa ter pelo menos 8 caracteres';
+    div_msg_novo.textContent = 'Informe um login';
+  } else if (login.length > 45 || !/^[^\s@]+@[^\s@]+\.com$/.test(login)) {
+    div_msg_novo.textContent = 'Informe um e-mail terminado em .com com até 45 caracteres.';
+  } else if (senha.length < 8 || senha.length > 45) {
+    div_msg_novo.textContent = 'A senha precisa ter entre 8 e 45 caracteres.';
   } else if (senha != confirmar) {
-    div_msg_novo.innerHTML = 'As senhas não coincidem';
+    div_msg_novo.textContent = 'As senhas não coincidem';
   } else if (fkEmpresa == '') {
-    div_msg_novo.innerHTML = 'Selecione uma empresa';
+    div_msg_novo.textContent = 'Selecione uma empresa';
   } else {
     div_msg_novo.innerHTML = '';
 
@@ -80,7 +76,7 @@ function criarLogin() {
       body: JSON.stringify({
         loginServer: login,
         senhaServer: senha,
-        fkClienteServer: sessionStorage.FK_CLIENTE,
+        confirmarSenhaServer: confirmar,
         fkEmpresaServer: fkEmpresa
       })
     }).then(function (resposta) {
@@ -89,7 +85,7 @@ function criarLogin() {
         listarUsuarios();
       } else {
         resposta.text().then(function (texto) {
-          div_msg_novo.innerHTML = texto || 'Erro ao criar login';
+          div_msg_novo.textContent = texto || 'Erro ao criar login';
         });
       }
     }).catch(function (erro) {

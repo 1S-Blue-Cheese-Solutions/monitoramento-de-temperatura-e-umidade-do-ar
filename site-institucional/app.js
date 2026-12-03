@@ -27,6 +27,7 @@ var especificaRouter = require("./src/routes/especifica");
 var locaisRouter = require("./src/routes/locais");
 var usuarioInterno = require("./src/routes/usuarioInterno");
 var dashboardGeralRouter = require("./src/routes/dashboardGeral");
+var exigirSessao = require("./src/middlewares/escopoUsuario").exigirSessao;
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -44,10 +45,10 @@ app.use(session({
 
 app.use("/", indexRouter);
 app.use("/usuarios", usuarioRouter);
-app.use("/especifica", especificaRouter);
-app.use("/locais", locaisRouter);
-app.use("/usuarioInterno", usuarioInterno);
-app.use("/dashboardGeral", dashboardGeralRouter);
+app.use("/especifica", exigirSessao, especificaRouter);
+app.use("/locais", exigirSessao, locaisRouter);
+app.use("/usuarioInterno", exigirSessao, usuarioInterno);
+app.use("/dashboardGeral", exigirSessao, dashboardGeralRouter);
 
 app.listen(PORTA_APP, function () {
     console.log(`

@@ -2,6 +2,9 @@ var express = require("express");
 var router = express.Router();
 
 var especificaController = require("../controllers/especificaController");
+var autorizarSensor = require("../middlewares/escopoUsuario").autorizarSensor;
+
+router.param("fkSensorAmbiente", autorizarSensor);
 
 // Filtros: câmaras (ambienteProcesso) e sensores (sensorAmbiente) do cliente/empresa logado
 router.get("/filtros/:fkCliente/:fkEmpresa", function (req, res) {

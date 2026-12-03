@@ -79,7 +79,7 @@ function mostrarCarregando() {
 
 // Preenche o select com as empresas do cliente e carrega a empresa atual de quem está logado
 function carregarEmpresas() {
-  fetch(`/usuarioInterno/empresas/${sessionStorage.FK_CLIENTE}?idEmpresa=${sessionStorage.FK_EMPRESA}`)
+  fetch(`/usuarioInterno/empresas/${sessionStorage.FK_CLIENTE}`)
     .then(function (resposta) {
       if (resposta.status == 204 || !resposta.ok) {
         return [];
@@ -87,12 +87,8 @@ function carregarEmpresas() {
       return resposta.json();
     })
     .then(function (empresas) {
-      if (empresas.length > 0) {
-        let opcoes = '';
-        for (let i = 0; i < empresas.length; i++) {
-          opcoes += `<option value="${empresas[i].idEmpresa}">${empresas[i].nomeFantasia}</option>`;
-        }
-        select_empresa.innerHTML = opcoes;
+      select_empresa.replaceChildren(...empresas.map(empresa => new Option(empresa.nomeFantasia, empresa.idEmpresa)));
+      if (empresas.some(empresa => String(empresa.idEmpresa) === sessionStorage.FK_EMPRESA)) {
         select_empresa.value = sessionStorage.FK_EMPRESA;
       }
       carregarDashboard();
@@ -104,7 +100,12 @@ function carregarEmpresas() {
 }
 
 function carregarDashboard() {
-  let idEmpresa = select_empresa.value || sessionStorage.FK_EMPRESA;
+  let idEmpresa = select_empresa.value;
+  if (!idEmpresa) {
+    span_local.textContent = '';
+    tbody_camaras.innerHTML = '<tr><td colspan="7">Nenhuma empresa disponível.</td></tr>';
+    return;
+  }
 
   fetch(`/dashboardGeral/camaras/${idEmpresa}`)
     .then(function (resposta) {

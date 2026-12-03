@@ -2,8 +2,9 @@ var express = require("express");
 var router = express.Router();
 
 var usuarioInternoController = require("../controllers/usuarioInternoController");
+var autorizarEmpresa = require("../middlewares/escopoUsuario").autorizarEmpresa;
 
-router.get("/listar/:idEmpresa", function (req, res) {
+router.get("/listar/:idEmpresa", autorizarEmpresa, function (req, res) {
     usuarioInternoController.listarPorEmpresa(req, res);
 });
 
