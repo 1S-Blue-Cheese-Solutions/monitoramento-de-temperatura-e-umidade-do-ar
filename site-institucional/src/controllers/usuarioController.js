@@ -1,24 +1,20 @@
 var usuarioModel = require("../models/usuarioModel");
+var sessaoUsuario = require("../sessaoUsuario");
 
 function autenticar(req, res) {
     var email = req.body.emailServer;
     var senha = req.body.senhaServer;
 
-    if (email == undefined) {
+    if (typeof email !== "string") {
         res.status(400).send("Seu email está undefined!");
-    } else if (senha == undefined) {
+    } else if (typeof senha !== "string") {
         res.status(400).send("Sua senha está indefinida!");
     } else {
 
         usuarioModel.autenticar(email, senha)
             .then(
                 function (resultadoAutenticar) {
-                    console.log(`\nResultados encontrados: ${resultadoAutenticar.length}`);
-                    console.log(`Resultados: ${JSON.stringify(resultadoAutenticar)}`); // transforma JSON em String
-
                     if (resultadoAutenticar.length == 1) {
-                        console.log(resultadoAutenticar);
-
                         // substituir o código abaixo e o código comentado pelo model de informações referentes ao projeto
                         res.status(200).json({
                             id: resultadoAutenticar[0].idUsuario,
@@ -26,7 +22,8 @@ function autenticar(req, res) {
                             fkCliente: resultadoAutenticar[0].fkCliente,
                             fkEmpresa: resultadoAutenticar[0].fkEmpresa,
                             cargo: resultadoAutenticar[0].cargo,
-                            nome: resultadoAutenticar[0].nome
+                            nome: resultadoAutenticar[0].nome,
+                            token: sessaoUsuario.criarSessao(resultadoAutenticar[0].idUsuario)
                         });
                         
                         // aquarioModel.buscarAquariosPorEmpresa(resultadoAutenticar[0].empresaId)
