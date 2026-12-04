@@ -1,6 +1,18 @@
-function fecharPopups() {
+let usuarioSelecionado = null;
+let ultimaConsultaUsuarios = 0;
+
+function fecharPopups(evento) {
+  if (evento) {
+    evento.preventDefault();
+  }
+  if (btn_salvar_editar.disabled || btn_confirmar_excluir.disabled) {
+    return;
+  }
+
   popup_novo_login.style.display = 'none';
-  popup_editar_login.style.display = 'none';
+  popup_excluir_login.close();
+  popup_editar_login.close();
+  usuarioSelecionado = null;
 }
 
 function abrirNovoLogin() {
@@ -8,17 +20,33 @@ function abrirNovoLogin() {
   input_senha_novo.value = '';
   input_confirmar_novo.value = '';
   select_sala_novo.value = sessionStorage.FK_EMPRESA || '';
-  div_msg_novo.innerHTML = '';
+  div_msg_novo.textContent = '';
   popup_novo_login.style.display = 'flex';
 }
 
-function abrirEditarLogin(login) {
-  // no exemplo sem login o valor vem undefined
-  input_login_editar.value = login || '';
-  popup_editar_login.style.display = 'flex';
+function abrirEditarLogin(usuario) {
+  usuarioSelecionado = usuario;
+  input_login_editar.value = usuario.login;
+  input_senha_editar.value = '';
+  input_confirmar_editar.value = '';
+  div_msg_editar.textContent = '';
+
+  selecionarEmpresaEditada(usuario.fkEmpresa, usuario.nomeFantasia);
+  select_sala_editar.disabled = usuario.cargo === 'Dono';
+  btn_excluir.hidden = usuario.cargo === 'Dono' || usuario.idUsuario === Number(sessionStorage.ID_USUARIO);
+
+  popup_editar_login.showModal();
 }
 
-function carregarEmpresas() {
+function selecionarEmpresaEditada(idEmpresa, nomeFantasia) {
+  let valor = String(idEmpresa);
+  select_sala_editar.value = valor;
+  if (select_sala_editar.value !== valor) {
+    select_sala_editar.add(new Option(nomeFantasia, valor, false, true));
+  }
+}
+
+async function carregarEmpresas() {
   let idCliente = sessionStorage.FK_CLIENTE;
 
   // sem login não busca (evita o 400 no console)
@@ -26,33 +54,32 @@ function carregarEmpresas() {
     return;
   }
 
-  fetch(`/usuarioInterno/empresas/${idCliente}?idEmpresa=${sessionStorage.FK_EMPRESA}`)
-    .then(function (resposta) {
-      if (resposta.status == 204) {
-        return;
-      }
+  try {
+    let resposta = await fetch(`/usuarioInterno/empresas/${idCliente}?idEmpresa=${sessionStorage.FK_EMPRESA}`);
+    if (!resposta.ok) {
+      throw new Error('Erro ao listar empresas');
+    }
 
-      if (resposta.ok) {
-        resposta.json().then(function (empresas) {
-          let opcoes = '<option value="" disabled>Selecione uma empresa</option>';
-
-          for (let i = 0; i < empresas.length; i++) {
-            opcoes += `<option value="${empresas[i].idEmpresa}">${empresas[i].nomeFantasia}</option>`;
-          }
-
-          select_sala_novo.innerHTML = opcoes;
-          select_sala_editar.innerHTML = opcoes;
-
-          // deixa a empresa atual de quem está logado já selecionada
-          select_sala_novo.value = sessionStorage.FK_EMPRESA || '';
-        });
-      } else {
-        console.log("Erro ao listar empresas");
-      }
-    })
-    .catch(function (erro) {
-      console.log(erro);
+    let empresas = resposta.status === 204 ? [] : await resposta.json();
+    let empresaSelecionada = select_sala_editar.selectedOptions[0];
+    let placeholder = new Option('Selecione uma empresa', '');
+    placeholder.disabled = true;
+    let opcoes = empresas.map(function (empresa) {
+      return new Option(empresa.nomeFantasia, empresa.idEmpresa);
     });
+
+    select_sala_novo.replaceChildren(placeholder, ...opcoes);
+    select_sala_novo.value = sessionStorage.FK_EMPRESA || '';
+    select_sala_editar.replaceChildren(...Array.from(select_sala_novo.options, function (opcao) {
+      return opcao.cloneNode(true);
+    }));
+
+    if (usuarioSelecionado && empresaSelecionada) {
+      selecionarEmpresaEditada(empresaSelecionada.value, empresaSelecionada.textContent);
+    }
+  } catch (erro) {
+    console.log(erro);
+  }
 }
 
 function criarLogin() {
@@ -62,17 +89,17 @@ function criarLogin() {
   let fkEmpresa = select_sala_novo.value;
 
   if (login == '') {
-    div_msg_novo.innerHTML = 'Informe um login';
+    div_msg_novo.textContent = 'Informe um login';
   } else if (!(login.includes('@') && login.endsWith('.com'))) {
-    div_msg_novo.innerHTML = 'O login deve ser um e-mail (com \'@\' e terminando em \'.com\')';
+    div_msg_novo.textContent = 'O login deve ser um e-mail (com \'@\' e terminando em \'.com\')';
   } else if (senha.length < 8) {
-    div_msg_novo.innerHTML = 'A senha precisa ter pelo menos 8 caracteres';
+    div_msg_novo.textContent = 'A senha precisa ter pelo menos 8 caracteres';
   } else if (senha != confirmar) {
-    div_msg_novo.innerHTML = 'As senhas não coincidem';
+    div_msg_novo.textContent = 'As senhas não coincidem';
   } else if (fkEmpresa == '') {
-    div_msg_novo.innerHTML = 'Selecione uma empresa';
+    div_msg_novo.textContent = 'Selecione uma empresa';
   } else {
-    div_msg_novo.innerHTML = '';
+    div_msg_novo.textContent = '';
 
     fetch('/usuarioInterno/cadastrar', {
       method: 'POST',
@@ -89,97 +116,172 @@ function criarLogin() {
         listarUsuarios();
       } else {
         resposta.text().then(function (texto) {
-          div_msg_novo.innerHTML = texto || 'Erro ao criar login';
+          div_msg_novo.textContent = texto || 'Erro ao criar login';
         });
       }
     }).catch(function (erro) {
       console.log(erro);
-      div_msg_novo.innerHTML = 'Erro ao criar login';
+      div_msg_novo.textContent = 'Erro ao criar login';
     });
   }
 }
 
-function salvarLogin() {
-  let login = input_login_editar.value;
-  let senha = input_senha_editar.value;
-  let confirmar = input_confirmar_editar.value;
-
-  if (login == '') {
-    div_msg_editar.innerHTML = 'Informe um login';
-  } else if (senha != '' && senha.length < 8) {
-    div_msg_editar.innerHTML = 'A senha precisa ter pelo menos 8 caracteres';
-  } else if (senha != confirmar) {
-    div_msg_editar.innerHTML = 'As senhas não coincidem';
-  } else {
-    div_msg_editar.innerHTML = '';
-    fecharPopups();
-  }
-}
-
-function pegarIniciais(nome) {
-  let partes = nome.split(" ");
-  if (partes.length >= 2) {
-    return partes[0][0] + partes[1][0];
-  } else {
-    return partes[0][0] + partes[0][1];
-  }
-}
-
-function listarUsuarios() {
-  let idEmpresa = sessionStorage.FK_EMPRESA;
-  let idUsuarioLogado = sessionStorage.ID_USUARIO;
-
-  // sem login não busca (evita o 400 no console) e o exemplo do HTML continua na tela
-  if (!idEmpresa) {
+async function salvarLogin() {
+  if (!usuarioSelecionado || btn_salvar_editar.disabled) {
     return;
   }
 
-  fetch(`/usuarioInterno/listar/${idEmpresa}`)
-    .then(function (resposta) {
-      // 204: nenhum usuário, o exemplo continua na tela
-      if (resposta.status == 204) {
-        return;
+  let login = input_login_editar.value.trim();
+  let senha = input_senha_editar.value;
+  let confirmar = input_confirmar_editar.value;
+  let fkEmpresa = select_sala_editar.value;
+
+  if (!/^.+@.+\.com$/.test(login)) {
+    div_msg_editar.textContent = 'Informe um e-mail terminado em .com';
+    return;
+  }
+  if (senha !== '' && senha.length < 8) {
+    div_msg_editar.textContent = 'A senha precisa ter pelo menos 8 caracteres';
+    return;
+  }
+  if (senha !== confirmar) {
+    div_msg_editar.textContent = 'As senhas não coincidem';
+    return;
+  }
+  if (!fkEmpresa) {
+    div_msg_editar.textContent = 'Selecione uma empresa';
+    return;
+  }
+
+  div_msg_editar.textContent = '';
+  btn_salvar_editar.disabled = true;
+  try {
+    await alterarUsuario('editar', 'PUT', { loginServer: login, senhaServer: senha, fkEmpresaServer: fkEmpresa });
+    if (usuarioSelecionado.idUsuario === Number(sessionStorage.ID_USUARIO)) {
+      sessionStorage.EMAIL_USUARIO = login;
+      if (fkEmpresa !== sessionStorage.FK_EMPRESA) {
+        sessionStorage.FK_EMPRESA = fkEmpresa;
+        carregarEmpresas();
       }
+    }
+  } catch (erro) {
+    div_msg_editar.textContent = erro.message;
+    return;
+  } finally {
+    btn_salvar_editar.disabled = false;
+  }
 
-      if (resposta.ok) {
-        resposta.json().then(function (usuarios) {
-          console.log(usuarios);
-          // só troca o exemplo quando vier pelo menos um usuário
-          if (usuarios.length == 0) {
-            return;
-          }
-          lista_usuarios.innerHTML = '';
+  fecharPopups();
+  listarUsuarios();
+}
 
-          for (let i = 0; i < usuarios.length; i++) {
-            let usuario = usuarios[i];
+function pegarIniciais(nome) {
+  let partes = nome.trim().split(/\s+/);
+  if (partes.length > 1) {
+    return partes[0][0] + partes[1][0];
+  }
+  return partes[0].slice(0, 2);
+}
 
-            let tagVoce = '';
-            if (usuario.idUsuario == idUsuarioLogado) {
-              tagVoce = '<span class="acesso-voce">Você</span>';
-            }
+async function listarUsuarios() {
+  let consulta = ++ultimaConsultaUsuarios;
+  let idEmpresa = sessionStorage.FK_EMPRESA;
+  let idUsuarioLogado = Number(sessionStorage.ID_USUARIO);
 
-            let tagAdm = '';
-            if (usuario.cargo == 'Dono') {
-              tagAdm = '<span class="acesso-adm">♙ Administrador</span>';
-            }
+  if (!idEmpresa) {
+    div_msg_lista.textContent = 'Entre para consultar os usuários.';
+    return;
+  }
 
-            lista_usuarios.innerHTML += `
-              <div class="acesso">
-                <span class="acesso-avatar">${pegarIniciais(usuario.nome)}</span>
-                <b>${usuario.nome}</b>
-                ${tagVoce}
-                ${tagAdm}
-                <span class="acesso-empresa">${usuario.nomeFantasia}</span>
-                <button class="btn-link" onclick="abrirEditarLogin('${usuario.login}')">Editar</button>
-              </div>
-            `;
-          }
-        });
-      } else {
-        console.log("Erro ao listar usuários");
-      }
-    })
-    .catch(function (erro) {
-      console.log(erro);
+  try {
+    let resposta = await fetch(`/usuarioInterno/listar/${idEmpresa}`, { cache: 'no-store' });
+    if (!resposta.ok) {
+      throw new Error('Erro ao listar usuários');
+    }
+
+    let usuarios = resposta.status === 204 ? [] : await resposta.json();
+    if (consulta !== ultimaConsultaUsuarios) {
+      return;
+    }
+
+    let linhas = usuarios.map(function (usuario) {
+      let linha = modelo_usuario.content.cloneNode(true);
+      linha.querySelector('.acesso-avatar').textContent = pegarIniciais(usuario.nome);
+      linha.querySelector('b').textContent = usuario.nome;
+      linha.querySelector('.acesso-voce').hidden = usuario.idUsuario !== idUsuarioLogado;
+      linha.querySelector('.acesso-adm').hidden = usuario.cargo !== 'Dono';
+      linha.querySelector('.acesso-empresa').textContent = usuario.nomeFantasia;
+      linha.querySelector('button').addEventListener('click', function () {
+        abrirEditarLogin(usuario);
+      });
+      return linha;
     });
+
+    lista_usuarios.replaceChildren(...linhas);
+    div_msg_lista.textContent = usuarios.length ? '' : 'Nenhum usuário encontrado.';
+  } catch (erro) {
+    if (consulta === ultimaConsultaUsuarios) {
+      console.log(erro);
+      div_msg_lista.textContent = 'Erro ao listar usuários.';
+    }
+  }
+}
+
+function excluirLogin() {
+  if (!usuarioSelecionado || btn_excluir.hidden || btn_salvar_editar.disabled) {
+    return;
+  }
+
+  login_excluir.textContent = usuarioSelecionado.login;
+  div_msg_excluir.textContent = '';
+  popup_editar_login.close();
+  popup_excluir_login.showModal();
+}
+
+function cancelarExclusao(evento) {
+  if (evento) {
+    evento.preventDefault();
+  }
+  if (btn_confirmar_excluir.disabled) {
+    return;
+  }
+
+  popup_excluir_login.close();
+  popup_editar_login.showModal();
+  btn_excluir.focus();
+}
+
+async function confirmarExclusao() {
+  if (!popup_excluir_login.open || btn_confirmar_excluir.disabled) {
+    return;
+  }
+
+  div_msg_excluir.textContent = '';
+  btn_confirmar_excluir.disabled = true;
+  try {
+    await alterarUsuario('excluir', 'DELETE');
+  } catch (erro) {
+    div_msg_excluir.textContent = erro.message;
+    return;
+  } finally {
+    btn_confirmar_excluir.disabled = false;
+  }
+
+  fecharPopups();
+  listarUsuarios();
+}
+
+async function alterarUsuario(acao, metodo, dados) {
+  let resposta = await fetch(`/usuarioInterno/${acao}/${usuarioSelecionado.idUsuario}`, {
+    method: metodo,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${sessionStorage.TOKEN_USUARIO || ''}`
+    },
+    body: JSON.stringify(dados)
+  });
+
+  if (!resposta.ok) {
+    throw new Error(await resposta.text() || 'Erro ao alterar o login.');
+  }
 }
