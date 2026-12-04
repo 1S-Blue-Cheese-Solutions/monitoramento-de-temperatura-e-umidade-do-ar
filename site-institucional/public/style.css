@@ -660,6 +660,7 @@ footer {
 }
 
 .sidebar-avatar {
+  flex-shrink: 0;
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -668,6 +669,14 @@ footer {
   font-weight: 800;
   text-align: center;
   line-height: 36px;
+}
+
+/* nome longo: corta com reticências em vez de espremer o avatar */
+.sidebar-user>span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-account>a {

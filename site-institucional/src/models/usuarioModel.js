@@ -2,7 +2,9 @@ var database = require("../database/config")
 
 function autenticar(email, senha) {
     var instrucaoSql = `
-        SELECT u.idUsuario, u.login, u.fkCliente, u.fkEmpresa, u.cargo, c.nome FROM usuario u
+        SELECT u.idUsuario, u.login, u.fkCliente, u.fkEmpresa, u.cargo,
+            CASE WHEN u.cargo = 'Dono' THEN c.nome ELSE u.login END AS nome
+        FROM usuario u
         JOIN cliente c ON u.fkCliente = c.idCliente 
         JOIN empresa e ON u.fkEmpresa = e.idEmpresa
         WHERE u.login = ? AND u.senha = ?;
