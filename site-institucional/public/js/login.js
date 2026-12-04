@@ -22,10 +22,6 @@ function entrar() {
         return false;
     }
 
-    console.log("FORM LOGIN: ", emailVar);
-    console.log("FORM SENHA: ", senhaVar);
-
-
     fetch("/usuarios/autenticar", {
         method: "POST",
         headers: {
@@ -38,11 +34,8 @@ function entrar() {
     }).then(function (resposta) {
 
         if (resposta.ok) {
-            console.log(resposta);
-
             resposta.json().then(json => {
-                console.log(json);
-                console.log(JSON.stringify(json));
+                sessionStorage.TOKEN_USUARIO = json.token;
                 sessionStorage.EMAIL_USUARIO = json.email;
                 sessionStorage.NOME_CLIENTE = json.nome;
                 sessionStorage.FK_CLIENTE = json.fkCliente;
