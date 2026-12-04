@@ -15,4 +15,12 @@ router.post("/cadastrar", function (req, res) {
     usuarioInternoController.cadastrar(req, res);
 });
 
+router.put("/editar/:idUsuario", function (req, res) {
+    usuarioInternoController.editar(req, res);
+});
+
+router.delete("/excluir/:idUsuario", function (req, res) {
+    usuarioInternoController.excluir(req, res);
+});
+
 module.exports = router;
