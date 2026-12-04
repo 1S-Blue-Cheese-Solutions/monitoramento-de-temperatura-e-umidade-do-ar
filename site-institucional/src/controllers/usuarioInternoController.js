@@ -1,4 +1,5 @@
 var usuarioInternoModel = require("../models/usuarioInternoModel");
+var sessaoUsuario = require("../sessaoUsuario");
 
 function listarPorEmpresa(req, res) {
     var idEmpresa = req.params.idEmpresa;
@@ -77,8 +78,74 @@ function cadastrar(req, res) {
     }
 }
 
+async function editar(req, res) {
+    var idSolicitante = sessaoUsuario.identificarUsuario(req);
+    var idUsuario = Number(req.params.idUsuario);
+    var { loginServer, senhaServer = "", fkEmpresaServer } = req.body || {};
+    var login = typeof loginServer === "string" ? loginServer.trim() : "";
+    var fkEmpresa = Number(fkEmpresaServer);
+
+    if (!idSolicitante) {
+        return res.status(401).send("Entre novamente para editar um login.");
+    }
+    if (!Number.isSafeInteger(idUsuario) || idUsuario <= 0) {
+        return res.status(400).send("Usuário inválido.");
+    }
+    if (!/^.+@.+\.com$/.test(login) || login.length > 45) {
+        return res.status(400).send("Informe um e-mail terminado em .com com até 45 caracteres.");
+    }
+    if (typeof senhaServer !== "string" || (senhaServer !== "" && (senhaServer.length < 8 || senhaServer.length > 45))) {
+        return res.status(400).send("A senha precisa ter de 8 a 45 caracteres.");
+    }
+    if (!Number.isSafeInteger(fkEmpresa) || fkEmpresa <= 0) {
+        return res.status(400).send("Selecione uma empresa.");
+    }
+
+    try {
+        var resultado = await usuarioInternoModel.editar(idSolicitante, idUsuario, login, senhaServer || null, fkEmpresa);
+        if (resultado.affectedRows === 0) {
+            return res.status(403).send("A edição não é permitida para esse usuário ou essa empresa.");
+        }
+        res.sendStatus(204);
+    } catch (erro) {
+        if (erro.code === "ER_DUP_ENTRY") {
+            return res.status(409).send("Já existe um usuário com esse login.");
+        }
+        console.log("Houve um erro ao editar o usuário:", erro.code);
+        res.status(500).send("Erro ao editar o login.");
+    }
+}
+
+async function excluir(req, res) {
+    var idSolicitante = sessaoUsuario.identificarUsuario(req);
+    var idUsuario = Number(req.params.idUsuario);
+
+    if (!idSolicitante) {
+        return res.status(401).send("Entre novamente para excluir um login.");
+    }
+    if (!Number.isSafeInteger(idUsuario) || idUsuario <= 0) {
+        return res.status(400).send("Usuário inválido.");
+    }
+    if (idUsuario === idSolicitante) {
+        return res.status(403).send("Você não pode excluir o próprio login.");
+    }
+
+    try {
+        var resultado = await usuarioInternoModel.excluir(idSolicitante, idUsuario);
+        if (resultado.affectedRows === 0) {
+            return res.status(403).send("Esse usuário não pode ser excluído.");
+        }
+        res.sendStatus(204);
+    } catch (erro) {
+        console.log("Houve um erro ao excluir o usuário:", erro.code);
+        res.status(500).send("Erro ao excluir o login.");
+    }
+}
+
 module.exports = {
     listarPorEmpresa,
     listarEmpresas,
-    cadastrar
+    cadastrar,
+    editar,
+    excluir
 };
