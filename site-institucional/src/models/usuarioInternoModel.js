@@ -8,34 +8,61 @@ function listarPorEmpresa(idEmpresa) {
         FROM usuario u
         JOIN cliente c ON u.fkCliente = c.idCliente
         JOIN empresa e ON u.fkEmpresa = e.idEmpresa
-        WHERE u.fkEmpresa = ${idEmpresa};
+        WHERE u.fkEmpresa = ?;
     `;
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
-    return database.executar(instrucaoSql);
+    return database.executar(instrucaoSql, [idEmpresa]);
 }
 
 function listarEmpresas(idCliente, idEmpresaAtual) {
     var instrucaoSql = `
         SELECT idEmpresa, nomeFantasia
         FROM empresa
-        WHERE fkCliente = ${idCliente} OR idEmpresa = ${idEmpresaAtual}
+        WHERE fkCliente = ? OR idEmpresa = ?
         ORDER BY nomeFantasia;
     `;
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
-    return database.executar(instrucaoSql);
+    return database.executar(instrucaoSql, [idCliente, idEmpresaAtual]);
 }
 
 function cadastrar(login, senha, fkCliente, fkEmpresa) {
     var instrucaoSql = `
         INSERT INTO usuario (login, senha, cargo, fkCliente, fkEmpresa)
-        VALUES ('${login}', '${senha}', 'Funcionario', ${fkCliente}, ${fkEmpresa});
+        VALUES (?, ?, 'Funcionario', ?, ?);
     `;
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
-    return database.executar(instrucaoSql);
+    return database.executar(instrucaoSql, [login, senha, fkCliente, fkEmpresa]);
+}
+
+function editar(idSolicitante, idUsuario, login, senha, fkEmpresa) {
+    var instrucaoSql = `
+        UPDATE usuario AS alvo
+        JOIN usuario AS solicitante ON solicitante.idUsuario = ?
+            AND solicitante.fkEmpresa = alvo.fkEmpresa
+        JOIN empresa AS destino ON destino.idEmpresa = ?
+            AND (destino.fkCliente = solicitante.fkCliente OR destino.idEmpresa = solicitante.fkEmpresa)
+        SET alvo.login = ?, alvo.senha = COALESCE(?, alvo.senha), alvo.fkEmpresa = destino.idEmpresa
+        WHERE alvo.idUsuario = ?
+            AND (alvo.cargo <> 'Dono' OR alvo.fkEmpresa = destino.idEmpresa);
+    `;
+    return database.executar(instrucaoSql, [idSolicitante, fkEmpresa, login, senha, idUsuario]);
+}
+
+function excluir(idSolicitante, idUsuario) {
+    var instrucaoSql = `
+        DELETE alvo FROM usuario AS alvo
+        JOIN usuario AS solicitante ON solicitante.idUsuario = ?
+            AND solicitante.fkEmpresa = alvo.fkEmpresa
+        WHERE alvo.idUsuario = ? AND alvo.cargo <> 'Dono'
+            AND alvo.idUsuario <> solicitante.idUsuario;
+    `;
+    return database.executar(instrucaoSql, [idSolicitante, idUsuario]);
 }
 
 module.exports = {
     listarPorEmpresa,
     listarEmpresas,
-    cadastrar
+    cadastrar,
+    editar,
+    excluir
 };
