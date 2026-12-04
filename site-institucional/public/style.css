@@ -1358,6 +1358,24 @@ footer {
   color: var(--muted);
 }
 
+dialog.popup {
+  margin: auto;
+  border: 0;
+  max-width: calc(100% - 32px);
+}
+
+dialog.popup::backdrop {
+  background: rgba(20, 35, 55, 0.5);
+}
+
+#popup_editar_login .popup-label {
+  display: block;
+}
+
+#btn_confirmar_excluir {
+  margin-right: 0;
+}
+
 .bc-popup-overlay {
   display: none;
   position: fixed;
