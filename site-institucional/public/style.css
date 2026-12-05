@@ -1686,12 +1686,6 @@ dialog.popup::backdrop {
   font-size: 16px;
 }
 
-/* nome da câmara no card "Câmara mais crítica hoje": menor que os números dos outros cards */
-.geral-cards .geral-valor-nome {
-  font-size: 24px;
-  line-height: 1.25;
-}
-
 .geral-cards .dashboard-badge {
   margin-top: 0;
   padding: 4px 10px;

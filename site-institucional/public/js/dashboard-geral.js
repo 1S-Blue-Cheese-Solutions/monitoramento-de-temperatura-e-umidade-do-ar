@@ -72,8 +72,8 @@ function mostrarCarregando() {
   div_selo_dentro.innerHTML = '';
   span_valor_tempo.innerHTML = '--';
   div_selo_tempo.innerHTML = '';
-  span_valor_critica.innerHTML = '--';
-  div_selo_critica.innerHTML = '';
+  span_valor_sensores.innerHTML = '--';
+  div_selo_sensores.innerHTML = '';
   tbody_camaras.innerHTML = '<tr><td colspan="7">Carregando câmaras...</td></tr>';
 }
 
@@ -238,8 +238,9 @@ function gravidade(camara) {
 function atualizarCards() {
     let total = camaras.length;
     let fora = 0;
+    let totalSensores = 0;
+    let enviando = 0;
     let minutosForaHoje = 0;
-    let critica = null; // câmara com mais tempo fora da faixa hoje
 
     for (let i = 0; i < total; i++) {
         let camara = camaras[i];
@@ -250,8 +251,11 @@ function atualizarCards() {
             fora++;
         }
 
-        if (critica == null || camara.minutosForaHoje > critica.minutosForaHoje) {
-            critica = camara;
+        for (let j = 0; j < camara.sensores.length; j++) {
+            totalSensores++;
+            if (sensorEnviandoDados(camara.sensores[j])) {
+                enviando++;
+            }
         }
     }
 
@@ -285,15 +289,15 @@ function atualizarCards() {
         }
     }
 
-    // Câmara mais crítica hoje (a que ficou mais tempo fora da faixa)
-    if (critica == null || critica.minutosForaHoje == 0) {
-        span_valor_critica.innerHTML = 'Nenhuma';
-        span_valor_critica.classList.remove('geral-valor-fora');
-        div_selo_critica.innerHTML = '<span class="dashboard-badge dashboard-ok">✓ Nenhuma câmara fora da faixa hoje</span>';
+    // Sensores não enviando dados (em vermelho igual às câmaras fora da faixa)
+    let semDados = totalSensores - enviando;
+    span_valor_sensores.innerHTML = `${semDados}<span class="card-unit"> de ${totalSensores}</span>`;
+    span_valor_sensores.classList.toggle('geral-valor-fora', semDados > 0);
+
+    if (semDados == 0) {
+        div_selo_sensores.innerHTML = '<span class="dashboard-badge dashboard-ok">✓ Sensores ativos</span>';
     } else {
-        span_valor_critica.innerHTML = critica.nome;
-        span_valor_critica.classList.add('geral-valor-fora');
-        div_selo_critica.innerHTML = `<span class="dashboard-badge dashboard-bad">✕ ${textoDuracao(critica.minutosForaHoje)} fora da faixa</span>`;
+        div_selo_sensores.innerHTML = '<span class="dashboard-badge dashboard-bad">✕ Sensores sem dados</span>';
     }
 }
 
