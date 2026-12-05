@@ -116,7 +116,7 @@ async function editar(req, res) {
     try {
         var resultado = await usuarioInternoModel.editar(idSolicitante, idUsuario, login, senhaServer || null, fkEmpresa);
         if (resultado.affectedRows === 0) {
-            return res.status(403).send("A edição não é permitida para esse usuário ou essa empresa.");
+            return res.status(403).send("Você não tem permissão para editar esta conta.");
         }
         res.sendStatus(204);
     } catch (erro) {
