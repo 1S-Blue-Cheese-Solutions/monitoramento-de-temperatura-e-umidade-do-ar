@@ -56,13 +56,14 @@ JOIN empresa AS origem ON origem.idEmpresa = alvo.fkEmpresa
 JOIN empresa AS destino ON destino.idEmpresa = ?
 SET alvo.login = ?, alvo.senha = COALESCE(?, alvo.senha), alvo.fkEmpresa = destino.idEmpresa
 WHERE alvo.idUsuario = ?
+    AND solicitante.cargo = 'Dono'
     AND (
         (alvo.idUsuario = solicitante.idUsuario AND destino.idEmpresa = origem.idEmpresa)
-        OR (solicitante.cargo = 'Dono'
-            AND alvo.cargo = 'Funcionario'
+        OR (alvo.cargo = 'Funcionario'
             AND origem.fkCliente = solicitante.fkCliente
             AND destino.fkCliente = solicitante.fkCliente)
-    );`
+    );
+    `;
 
     return database.executar(instrucaoSql, [idSolicitante, fkEmpresa, login, senha, idUsuario]);
 }
