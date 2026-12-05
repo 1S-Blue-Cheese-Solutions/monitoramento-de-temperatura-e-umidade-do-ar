@@ -9,6 +9,7 @@ function validarSessao() {
 
     if (email != null && nome != null) {
         b_usuario.textContent = nome;
+        b_usuario.title = nome; // nome completo ao passar o mouse, quando aparecer cortado
 
         let iniciais = nome
             .split(" ");
