@@ -188,16 +188,19 @@ function pegarIniciais(nome) {
 
 async function listarUsuarios() {
   let consulta = ++ultimaConsultaUsuarios;
-  let idEmpresa = sessionStorage.FK_EMPRESA;
+  let token = sessionStorage.TOKEN_USUARIO;
   let idUsuarioLogado = Number(sessionStorage.ID_USUARIO);
 
-  if (!idEmpresa) {
+  if (!token) {
     div_msg_lista.textContent = 'Entre para consultar os usuários.';
     return;
   }
 
   try {
-    let resposta = await fetch(`/usuarioInterno/listar/${idEmpresa}`, { cache: 'no-store' });
+    let resposta = await fetch('/usuarioInterno/listar', {
+      cache: 'no-store',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
     if (!resposta.ok) {
       throw new Error('Erro ao listar usuários');
     }

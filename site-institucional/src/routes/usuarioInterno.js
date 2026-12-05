@@ -3,9 +3,7 @@ var router = express.Router();
 
 var usuarioInternoController = require("../controllers/usuarioInternoController");
 
-router.get("/listar/:idEmpresa", function (req, res) {
-    usuarioInternoController.listarPorEmpresa(req, res);
-});
+router.get("/listar", usuarioInternoController.listarVisiveis);
 
 router.get("/empresas/:idCliente", function (req, res) {
     usuarioInternoController.listarEmpresas(req, res);

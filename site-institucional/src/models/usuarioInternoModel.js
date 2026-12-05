@@ -1,17 +1,21 @@
 var database = require("../database/config");
 
-function listarPorEmpresa(idEmpresa) {
+function listarVisiveis(idSolicitante) {
     var instrucaoSql = `
         SELECT u.idUsuario, u.login, u.cargo, u.fkEmpresa,
             CASE WHEN u.cargo = 'Dono' THEN c.nome ELSE u.login END AS nome,
             e.nomeFantasia
-        FROM usuario u
-        JOIN cliente c ON u.fkCliente = c.idCliente
-        JOIN empresa e ON u.fkEmpresa = e.idEmpresa
-        WHERE u.fkEmpresa = ?;
+        FROM usuario AS u
+        JOIN cliente AS c ON c.idCliente = u.fkCliente
+        JOIN empresa AS e ON e.idEmpresa = u.fkEmpresa
+        JOIN usuario AS solicitante ON solicitante.idUsuario = ?
+        WHERE (solicitante.cargo = 'Dono'
+               AND (e.fkCliente = solicitante.fkCliente OR u.idUsuario = solicitante.idUsuario))
+           OR (solicitante.cargo = 'Funcionario' AND e.idEmpresa = solicitante.fkEmpresa)
+        ORDER BY e.nomeFantasia, nome, u.idUsuario;
     `;
-    console.log("Executando a instrução SQL: \n" + instrucaoSql);
-    return database.executar(instrucaoSql, [idEmpresa]);
+
+    return database.executar(instrucaoSql, [idSolicitante]);
 }
 
 function listarEmpresas(idCliente, idEmpresaAtual) {
@@ -65,7 +69,7 @@ function excluir(idSolicitante, idUsuario) {
 }
 
 module.exports = {
-    listarPorEmpresa,
+    listarVisiveis,
     listarEmpresas,
     cadastrar,
     editar,

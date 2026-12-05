@@ -1,26 +1,25 @@
 var usuarioInternoModel = require("../models/usuarioInternoModel");
 var sessaoUsuario = require("../sessaoUsuario");
 
-function listarPorEmpresa(req, res) {
-    var idEmpresa = req.params.idEmpresa;
+async function listarVisiveis(req, res) {
+    var idSolicitante = sessaoUsuario.identificarUsuario(req);
 
-    if (idEmpresa == undefined || idEmpresa == "undefined") {
-        res.status(400).send("O id da empresa está indefinido!");
-        return;
+    if (!idSolicitante) {
+        return res.status(401).send("Entre novamente para consultar os usuários.");
     }
 
-    usuarioInternoModel.listarPorEmpresa(idEmpresa)
-        .then(function (resultado) {
-            if (resultado.length > 0) {
-                res.status(200).json(resultado);
-            } else {
-                res.status(204).send("Nenhum usuário encontrado!");
-            }
-        }).catch(function (erro) {
-            console.log(erro);
-            console.log("Houve um erro ao listar os usuários: ", erro.sqlMessage);
-            res.status(500).json(erro.sqlMessage);
-        });
+    try {
+        var usuarios = await usuarioInternoModel.listarVisiveis(idSolicitante);
+
+        if (usuarios.length === 0) {
+            return res.sendStatus(204);
+        }
+
+        return res.status(200).json(usuarios);
+    } catch (erro) {
+        console.log("Houve um erro ao listar os usuários:", erro.code);
+        return res.status(500).send("Erro ao listar os usuários.");
+    }
 }
 
 function listarEmpresas(req, res) {
@@ -156,7 +155,7 @@ async function excluir(req, res) {
 }
 
 module.exports = {
-    listarPorEmpresa,
+    listarVisiveis,
     listarEmpresas,
     cadastrar,
     editar,
