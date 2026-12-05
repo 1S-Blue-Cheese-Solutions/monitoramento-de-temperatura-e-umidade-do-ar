@@ -69,11 +69,13 @@ WHERE alvo.idUsuario = ?
 
 function excluir(idSolicitante, idUsuario) {
     var instrucaoSql = `
-        DELETE alvo FROM usuario AS alvo
-        JOIN usuario AS solicitante ON solicitante.idUsuario = ?
-            AND solicitante.fkEmpresa = alvo.fkEmpresa
-        WHERE alvo.idUsuario = ? AND alvo.cargo <> 'Dono'
-            AND alvo.idUsuario <> solicitante.idUsuario;
+       DELETE alvo FROM usuario AS alvo
+JOIN usuario AS solicitante ON solicitante.idUsuario = ?
+JOIN empresa AS origem ON origem.idEmpresa = alvo.fkEmpresa
+WHERE alvo.idUsuario = ?
+    AND solicitante.cargo = 'Dono'
+    AND alvo.cargo = 'Funcionario'
+    AND origem.fkCliente = solicitante.fkCliente;
     `;
     return database.executar(instrucaoSql, [idSolicitante, idUsuario]);
 }
