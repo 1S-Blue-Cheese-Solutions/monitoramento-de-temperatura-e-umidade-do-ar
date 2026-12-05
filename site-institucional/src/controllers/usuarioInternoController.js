@@ -145,7 +145,7 @@ async function excluir(req, res) {
     try {
         var resultado = await usuarioInternoModel.excluir(idSolicitante, idUsuario);
         if (resultado.affectedRows === 0) {
-            return res.status(403).send("Esse usuário não pode ser excluído.");
+            return res.status(403).send("Você não tem permissão para excluir esta conta.");
         }
         res.sendStatus(204);
     } catch (erro) {
