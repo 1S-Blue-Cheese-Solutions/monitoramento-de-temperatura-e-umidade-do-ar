@@ -48,33 +48,46 @@ function listarEmpresas(req, res) {
         });
 }
 
-function cadastrar(req, res) {
-    var login = req.body.loginServer;
-    var senha = req.body.senhaServer;
-    var fkCliente = req.body.fkClienteServer;
-    var fkEmpresa = req.body.fkEmpresaServer;
+async function cadastrar(req, res) {
+    var idSolicitante = sessaoUsuario.identificarUsuario(req);
 
-    if (login == undefined || login == "") {
-        res.status(400).send("O login está indefinido!");
-    } else if (senha == undefined || senha.length < 8) {
-        res.status(400).send("A senha precisa ter pelo menos 8 caracteres!");
-    } else if (fkCliente == undefined || fkCliente == "undefined") {
-        res.status(400).send("O id do cliente está indefinido!");
-    } else if (fkEmpresa == undefined || fkEmpresa == "") {
-        res.status(400).send("A empresa está indefinida!");
-    } else {
-        usuarioInternoModel.cadastrar(login, senha, fkCliente, fkEmpresa)
-            .then(function (resultado) {
-                res.status(201).json(resultado);
-            }).catch(function (erro) {
-                console.log(erro);
-                console.log("Houve um erro ao cadastrar o usuário: ", erro.sqlMessage);
-                if (erro.code == "ER_DUP_ENTRY") {
-                    res.status(409).send("Já existe um usuário com esse login!");
-                } else {
-                    res.status(500).json(erro.sqlMessage);
-                }
-            });
+    if (!idSolicitante) {
+        return res.status(401).send("Entre novamente para criar um login.");
+    }
+
+    var { loginServer, senhaServer, fkEmpresaServer } = req.body || {};
+    var login = typeof loginServer === "string" ? loginServer.trim() : "";
+    var fkEmpresa = Number(fkEmpresaServer);
+
+    if (!login) {
+        return res.status(400).send("Informe um login.");
+    }
+
+    if (typeof senhaServer !== "string" || senhaServer.length < 8) {
+        return res.status(400).send("A senha precisa ter pelo menos 8 caracteres.");
+    }
+
+    if (!Number.isSafeInteger(fkEmpresa) || fkEmpresa <= 0) {
+        return res.status(400).send("Selecione uma empresa.");
+    }
+
+    try {
+        var resultado = await usuarioInternoModel.cadastrar(
+            idSolicitante, login, senhaServer, fkEmpresa
+        );
+
+        if (resultado.affectedRows === 0) {
+            return res.status(403).send("Você não tem permissão para criar um login nesta empresa.");
+        }
+
+        return res.status(201).json(resultado);
+    } catch (erro) {
+        if (erro.code === "ER_DUP_ENTRY") {
+            return res.status(409).send("Já existe um usuário com esse login.");
+        }
+
+        console.log("Houve um erro ao cadastrar o usuário:", erro.code);
+        return res.status(500).send("Erro ao criar login.");
     }
 }
 

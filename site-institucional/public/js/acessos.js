@@ -103,11 +103,13 @@ function criarLogin() {
 
     fetch('/usuarioInterno/cadastrar', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${sessionStorage.TOKEN_USUARIO || ''}`
+      },
       body: JSON.stringify({
         loginServer: login,
         senhaServer: senha,
-        fkClienteServer: sessionStorage.FK_CLIENTE,
         fkEmpresaServer: fkEmpresa
       })
     }).then(function (resposta) {

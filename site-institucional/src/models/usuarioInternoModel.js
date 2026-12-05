@@ -25,13 +25,18 @@ function listarEmpresas(idCliente, idEmpresaAtual) {
     return database.executar(instrucaoSql, [idCliente, idEmpresaAtual]);
 }
 
-function cadastrar(login, senha, fkCliente, fkEmpresa) {
+function cadastrar(idSolicitante, login, senha, fkEmpresa) {
     var instrucaoSql = `
         INSERT INTO usuario (login, senha, cargo, fkCliente, fkEmpresa)
-        VALUES (?, ?, 'Funcionario', ?, ?);
+        SELECT ?, ?, 'Funcionario', empresa.fkCliente, empresa.idEmpresa
+        FROM usuario AS solicitante
+        JOIN empresa ON empresa.fkCliente = solicitante.fkCliente
+        WHERE solicitante.idUsuario = ?
+            AND solicitante.cargo = 'Dono'
+            AND empresa.idEmpresa = ?;
     `;
-    console.log("Executando a instrução SQL: \n" + instrucaoSql);
-    return database.executar(instrucaoSql, [login, senha, fkCliente, fkEmpresa]);
+
+    return database.executar(instrucaoSql, [login, senha, idSolicitante, fkEmpresa]);
 }
 
 function editar(idSolicitante, idUsuario, login, senha, fkEmpresa) {
