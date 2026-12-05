@@ -217,9 +217,15 @@ async function listarUsuarios() {
       linha.querySelector('.acesso-voce').hidden = usuario.idUsuario !== idUsuarioLogado;
       linha.querySelector('.acesso-adm').hidden = usuario.cargo !== 'Dono';
       linha.querySelector('.acesso-empresa').textContent = usuario.nomeFantasia;
-      linha.querySelector('button').addEventListener('click', function () {
-        abrirEditarLogin(usuario);
-      });
+      let botaoEditar = linha.querySelector('button');
+
+      if (sessionStorage.CARGO_USUARIO === 'Dono') {
+        botaoEditar.addEventListener('click', function () {
+          abrirEditarLogin(usuario);
+        });
+      } else {
+        botaoEditar.remove();
+      }
       return linha;
     });
 
