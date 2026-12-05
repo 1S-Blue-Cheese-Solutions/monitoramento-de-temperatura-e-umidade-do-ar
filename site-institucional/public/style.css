@@ -1686,12 +1686,6 @@ dialog.popup::backdrop {
   font-size: 16px;
 }
 
-/* nome da câmara no card "Câmara mais crítica hoje": menor que os números dos outros cards */
-.geral-cards .geral-valor-nome {
-  font-size: 24px;
-  line-height: 1.25;
-}
-
 .geral-cards .dashboard-badge {
   margin-top: 0;
   padding: 4px 10px;
@@ -1699,6 +1693,16 @@ dialog.popup::backdrop {
 }
 
 .geral-valor-fora {
+  color: #c05347;
+}
+
+/* card "Sensores enviando dados": quais sensores pararam */
+.geral-sensores-parados {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.4;
   color: #c05347;
 }
 
@@ -1789,20 +1793,17 @@ dialog.popup::backdrop {
   color: #8a9bb0;
 }
 
-.geral-sem-dados {
-  color: #5c6f83;
-  background: #eef1f4;
-}
-
 /* Linha da câmara: clique abre a lista de sensores logo abaixo */
 .geral-linha-camara {
   cursor: pointer;
 }
 
+/* sem espaço, os selos de alerta descem para baixo do nome em vez de empurrar a tabela para fora da tela */
 .geral-camara-nome {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
 }
 
 .geral-seta {
@@ -2041,6 +2042,10 @@ dialog.popup::backdrop {
   color: #c05347;
   background: #fde8e6;
   white-space: nowrap;
+}
+
+.geral-sensor-nome .geral-selo-alerta {
+  margin-left: 8px;
 }
 
 .geral-sensor.geral-sensor-alerta {
