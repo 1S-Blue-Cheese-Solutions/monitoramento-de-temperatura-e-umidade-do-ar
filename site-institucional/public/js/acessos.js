@@ -1,5 +1,6 @@
 let usuarioSelecionado = null;
 let ultimaConsultaUsuarios = 0;
+document.getElementById('btn_novo_login').hidden = sessionStorage.CARGO_USUARIO !== 'Dono';
 
 function fecharPopups(evento) {
   if (evento) {
