@@ -51,14 +51,19 @@ function cadastrar(idSolicitante, login, senha, fkEmpresa) {
 function editar(idSolicitante, idUsuario, login, senha, fkEmpresa) {
     var instrucaoSql = `
         UPDATE usuario AS alvo
-        JOIN usuario AS solicitante ON solicitante.idUsuario = ?
-            AND solicitante.fkEmpresa = alvo.fkEmpresa
-        JOIN empresa AS destino ON destino.idEmpresa = ?
-            AND (destino.fkCliente = solicitante.fkCliente OR destino.idEmpresa = solicitante.fkEmpresa)
-        SET alvo.login = ?, alvo.senha = COALESCE(?, alvo.senha), alvo.fkEmpresa = destino.idEmpresa
-        WHERE alvo.idUsuario = ?
-            AND (alvo.cargo <> 'Dono' OR alvo.fkEmpresa = destino.idEmpresa);
-    `;
+JOIN usuario AS solicitante ON solicitante.idUsuario = ?
+JOIN empresa AS origem ON origem.idEmpresa = alvo.fkEmpresa
+JOIN empresa AS destino ON destino.idEmpresa = ?
+SET alvo.login = ?, alvo.senha = COALESCE(?, alvo.senha), alvo.fkEmpresa = destino.idEmpresa
+WHERE alvo.idUsuario = ?
+    AND (
+        (alvo.idUsuario = solicitante.idUsuario AND destino.idEmpresa = origem.idEmpresa)
+        OR (solicitante.cargo = 'Dono'
+            AND alvo.cargo = 'Funcionario'
+            AND origem.fkCliente = solicitante.fkCliente
+            AND destino.fkCliente = solicitante.fkCliente)
+    );`
+
     return database.executar(instrucaoSql, [idSolicitante, fkEmpresa, login, senha, idUsuario]);
 }
 
