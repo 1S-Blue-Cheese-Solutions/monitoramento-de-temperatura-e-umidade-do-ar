@@ -9,9 +9,14 @@ function listarVisiveis(idSolicitante) {
         JOIN cliente AS c ON c.idCliente = u.fkCliente
         JOIN empresa AS e ON e.idEmpresa = u.fkEmpresa
         JOIN usuario AS solicitante ON solicitante.idUsuario = ?
-        WHERE (solicitante.cargo = 'Dono'
-               AND (e.fkCliente = solicitante.fkCliente OR u.idUsuario = solicitante.idUsuario))
+        WHERE u.idUsuario = solicitante.idUsuario
+   OR (
+       (
+           (solicitante.cargo = 'Dono' AND e.fkCliente = solicitante.fkCliente)
            OR (solicitante.cargo = 'Funcionario' AND e.idEmpresa = solicitante.fkEmpresa)
+       )
+       AND (u.cargo = 'Funcionario' OR u.fkCliente = e.fkCliente)
+   )
         ORDER BY e.nomeFantasia, nome, u.idUsuario;
     `;
 
