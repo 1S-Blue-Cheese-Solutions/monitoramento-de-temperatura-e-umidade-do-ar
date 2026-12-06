@@ -106,7 +106,7 @@ primary key (idUsuario,fkCliente,fkEmpresa)
 
 insert into usuario (login, senha, cargo, fkCliente, fkEmpresa) values
 ('guilherme@email.com', 'Guilherme@21', 'Dono', 1, 1),
-('fernanda.souza@email.com', 'Senha@456', 'Dono', 2, 1),
+('fernanda.souza@email.com', 'Senha@456', 'Dono', 2, 2),
 ('rafael.moreira@email.com', 'Senha@789', 'Dono', 3, 1);
 
 select * from usuario;
