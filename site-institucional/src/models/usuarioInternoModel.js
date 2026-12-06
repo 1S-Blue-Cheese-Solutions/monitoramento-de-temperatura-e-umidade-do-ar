@@ -44,7 +44,7 @@ function listarEmpresasPermitidas(idSolicitante) {
             (solicitante.cargo = 'Funcionario' AND e.idEmpresa = solicitante.fkEmpresa)
         )
         WHERE solicitante.idUsuario = ?
-        ORDER BY e.nomeFantasia;
+        ORDER BY e.idEmpresa ASC;
     `;
 
     return database.executar(instrucaoSql, [idSolicitante]);
