@@ -17,7 +17,9 @@ function listarVisiveis(idSolicitante) {
        )
        AND (u.cargo = 'Funcionario' OR u.fkCliente = e.fkCliente)
    )
-        ORDER BY e.nomeFantasia, nome, u.idUsuario;
+        ORDER BY e.nomeFantasia,
+        CASE WHEN u.cargo = 'Dono' THEN 0 ELSE 1 END,
+        nome, u.idUsuario;
     `;
 
     return database.executar(instrucaoSql, [idSolicitante]);
