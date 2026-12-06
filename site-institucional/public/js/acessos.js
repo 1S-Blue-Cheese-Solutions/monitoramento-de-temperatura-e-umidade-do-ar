@@ -20,7 +20,7 @@ function abrirNovoLogin() {
   input_login_novo.value = '';
   input_senha_novo.value = '';
   input_confirmar_novo.value = '';
-  select_sala_novo.value = sessionStorage.FK_EMPRESA || '';
+  select_sala_novo.value = select_sala_novo.options[1]?.value || '';
   div_msg_novo.textContent = '';
   popup_novo_login.style.display = 'flex';
 }
@@ -70,7 +70,7 @@ async function carregarEmpresas() {
     });
 
     select_sala_novo.replaceChildren(placeholder, ...opcoes);
-    select_sala_novo.value = sessionStorage.FK_EMPRESA || '';
+    select_sala_novo.value = opcoes[0]?.value || '';
     select_sala_editar.replaceChildren(...Array.from(select_sala_novo.options, function (opcao) {
       return opcao.cloneNode(true);
     }));
