@@ -1696,16 +1696,6 @@ dialog.popup::backdrop {
   color: #c05347;
 }
 
-/* card "Sensores enviando dados": quais sensores pararam */
-.geral-sensores-parados {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 14px;
-  line-height: 1.4;
-  color: #c05347;
-}
-
 /* Tabela */
 .geral-painel {
   align-self: start;
@@ -1793,17 +1783,20 @@ dialog.popup::backdrop {
   color: #8a9bb0;
 }
 
+.geral-sem-dados {
+  color: #5c6f83;
+  background: #eef1f4;
+}
+
 /* Linha da câmara: clique abre a lista de sensores logo abaixo */
 .geral-linha-camara {
   cursor: pointer;
 }
 
-/* sem espaço, os selos de alerta descem para baixo do nome em vez de empurrar a tabela para fora da tela */
 .geral-camara-nome {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: 8px;
 }
 
 .geral-seta {
@@ -2042,10 +2035,6 @@ dialog.popup::backdrop {
   color: #c05347;
   background: #fde8e6;
   white-space: nowrap;
-}
-
-.geral-sensor-nome .geral-selo-alerta {
-  margin-left: 8px;
 }
 
 .geral-sensor.geral-sensor-alerta {

@@ -202,35 +202,6 @@ function sensorEnviandoDados(sensor) {
   return sensor.segundosDesdeLeitura != null && sensor.segundosDesdeLeitura < limiteSemDados;
 }
 
-function sensoresSemDados(camara) {
-  let parados = [];
-  for (let i = 0; i < camara.sensores.length; i++) {
-    if (!sensorEnviandoDados(camara.sensores[i])) {
-      parados.push(camara.sensores[i]);
-    }
-  }
-  return parados;
-}
-
-// " desde 20:12" (sensor que nunca enviou leitura -> "")
-function desdeQuando(sensor) {
-  if (sensor.segundosDesdeLeitura == null) {
-    return '';
-  }
-  return ` desde ${sensor.horaLeitura}`;
-}
-
-// ["Sensor 1", "Sensor 2", "Sensor 3"] -> "Sensor 1, Sensor 2 e Sensor 3"
-function juntarNomes(sensores) {
-  let nomes = sensores.map(function (sensor) {
-    return sensor.nome;
-  });
-  if (nomes.length == 1) {
-    return nomes[0];
-  }
-  return nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1];
-}
-
 function sensorTemperaturaFora(camara, sensor) {
   return sensor.temperatura < camara.temperaturaMinima || sensor.temperatura > camara.temperaturaMaxima;
 }
@@ -255,15 +226,12 @@ function motivoFora(camara) {
   return partes.join(' e ');
 }
 
-// 0 = fora da faixa, 1 = sem dados (a câmara toda ou algum sensor), 2 = dentro da faixa
+// 0 = fora da faixa, 1 = sem dados, 2 = dentro da faixa
 function gravidade(camara) {
   if (!enviandoDados(camara)) {
     return 1;
   }
-  if (estaFora(camara)) {
-    return 0;
-  }
-  return sensoresSemDados(camara).length > 0 ? 1 : 2;
+  return estaFora(camara) ? 0 : 2;
 }
 
 // ===== Cards =====  
@@ -271,7 +239,7 @@ function atualizarCards() {
     let total = camaras.length;
     let fora = 0;
     let totalSensores = 0;
-    let parados = []; // "Sensor 6 · Câmara de Maturação 3 - Roquefort"
+    let enviando = 0;
     let minutosForaHoje = 0;
 
     for (let i = 0; i < total; i++) {
@@ -283,15 +251,13 @@ function atualizarCards() {
             fora++;
         }
 
-        totalSensores += camara.sensores.length;
-
-        let semDados = sensoresSemDados(camara);
-        for (let j = 0; j < semDados.length; j++) {
-            parados.push(`${semDados[j].nome} · ${camara.nome}`);
+        for (let j = 0; j < camara.sensores.length; j++) {
+            totalSensores++;
+            if (sensorEnviandoDados(camara.sensores[j])) {
+                enviando++;
+            }
         }
     }
-
-    let enviando = totalSensores - parados.length;
 
     // Fora da faixa agora (toggle porque a tela é atualizada de tempos em tempos)
     span_valor_dentro.innerHTML = `${fora}<span class="card-unit"> de ${total} câmaras</span>`;
@@ -323,24 +289,15 @@ function atualizarCards() {
         }
     }
 
-    // Sensores enviando dados
-    span_valor_sensores.innerHTML = `${enviando}<span class="card-unit"> de ${totalSensores}</span>`;
-    span_valor_sensores.classList.toggle('geral-valor-fora', enviando < totalSensores);
+    // Sensores não enviando dados (em vermelho igual às câmaras fora da faixa)
+    let semDados = totalSensores - enviando;
+    span_valor_sensores.innerHTML = `${semDados}<span class="card-unit"> de ${totalSensores}</span>`;
+    span_valor_sensores.classList.toggle('geral-valor-fora', semDados > 0);
 
-    if (parados.length == 0) {
+    if (semDados == 0) {
         div_selo_sensores.innerHTML = '<span class="dashboard-badge dashboard-ok">✓ Sensores ativos</span>';
     } else {
-        // lista quais sensores pararam; com muitos, mostra os 3 primeiros e a quantidade restante
-        let itens = '';
-        for (let i = 0; i < parados.length && i < 3; i++) {
-            itens += `<li>${parados[i]}</li>`;
-        }
-        if (parados.length > 3) {
-            itens += `<li>e mais ${parados.length - 3}</li>`;
-        }
-
-        let quantidade = parados.length == 1 ? '1 sensor sem dados' : `${parados.length} sensores sem dados`;
-        div_selo_sensores.innerHTML = `<span class="dashboard-badge dashboard-bad">✕ ${quantidade}</span><ul class="geral-sensores-parados">${itens}</ul>`;
+        div_selo_sensores.innerHTML = '<span class="dashboard-badge dashboard-bad">✕ Sensores sem dados</span>';
     }
 }
 
@@ -348,23 +305,12 @@ function atualizarCards() {
 
 function montarSituacao(camara) {
   if (!enviandoDados(camara)) {
-    return `<span class="dashboard-badge dashboard-bad">✕ Sem dados</span><span class="geral-sub">desde ${camara.horaLeitura}</span>`;
+    return `<span class="dashboard-badge geral-sem-dados">○ Sem dados</span><span class="geral-sub">desde ${camara.horaLeitura}</span>`;
   }
-
-  let situacao = '<span class="dashboard-badge dashboard-ok">✓ Dentro da faixa</span>';
   if (estaFora(camara)) {
-    situacao = `<span class="dashboard-badge dashboard-bad">✕ Fora da faixa há ${textoDuracao(camara.minutosForaAgora)}</span><span class="geral-sub">${motivoFora(camara)}</span>`;
+    return `<span class="dashboard-badge dashboard-bad">✕ Fora da faixa há ${textoDuracao(camara.minutosForaAgora)}</span><span class="geral-sub">${motivoFora(camara)}</span>`;
   }
-
-  // a câmara ainda recebe dados de outro sensor, mas algum parou: avisa qual
-  let parados = sensoresSemDados(camara);
-  if (parados.length == 1) {
-    situacao += `<span class="geral-sub geral-valor-fora">${parados[0].nome} sem dados${desdeQuando(parados[0])}</span>`;
-  } else if (parados.length > 1) {
-    situacao += `<span class="geral-sub geral-valor-fora">${juntarNomes(parados)} sem dados</span>`;
-  }
-
-  return situacao;
+  return '<span class="dashboard-badge dashboard-ok">✓ Dentro da faixa</span>';
 }
 
 function montarSensor(camara, sensor) {
@@ -372,13 +318,11 @@ function montarSensor(camara, sensor) {
   let classeTemperatura = ativo && sensorTemperaturaFora(camara, sensor) ? 'geral-valor-fora' : '';
   let classeUmidade = ativo && sensorUmidadeFora(camara, sensor) ? 'geral-valor-fora' : '';
 
-  // sensor sem dados fica em vermelho igual ao sensor fora da faixa
-  let classeAlerta = !ativo || sensorEstaForaDaFaixa(camara, sensor) ? 'geral-sensor-alerta' : '';
-  let seloSemDados = ativo ? '' : `<span class="geral-selo-alerta">! Sem dados${desdeQuando(sensor)}</span>`;
+  let classeAlerta = sensorEstaForaDaFaixa(camara, sensor) ? 'geral-sensor-alerta' : '';
 
   return `
     <a class="geral-sensor ${classeAlerta}" href="./dashboard.html?camara=${camara.id}&sensor=${sensor.id}" aria-label="Ver dashboard do ${sensor.nome} da ${camara.nome}">
-      <span class="geral-sensor-nome">${sensor.nome}${seloSemDados}</span>
+      <span class="geral-sensor-nome">${sensor.nome}</span>
       <span class="geral-sensor-kpis">
         <span class="geral-sensor-kpi">
           <span class="geral-sensor-kpi-label">Temperatura</span>
@@ -429,11 +373,6 @@ function montarLinha(camara) {
   if (estaForaDaFaixa(camara)) {
     classeAlerta = 'geral-linha-alerta';
     seloAlerta = '<span class="geral-selo-alerta">! Fora da faixa</span>';
-  }
-  // sensor sem dados deixa a linha em vermelho igual à câmara fora da faixa
-  if (sensoresSemDados(camara).length > 0) {
-    classeAlerta = 'geral-linha-alerta';
-    seloAlerta += '<span class="geral-selo-alerta">! Sem dados</span>';
   }
 
   return `
