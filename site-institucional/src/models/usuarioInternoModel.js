@@ -34,6 +34,22 @@ function listarEmpresas(idCliente, idEmpresaAtual) {
     return database.executar(instrucaoSql, [idCliente, idEmpresaAtual]);
 }
 
+function listarEmpresasPermitidas(idSolicitante) {
+    var instrucaoSql = `
+        SELECT e.idEmpresa, e.nomeFantasia
+        FROM usuario AS solicitante
+        JOIN empresa AS e ON (
+            (solicitante.cargo = 'Dono' AND e.fkCliente = solicitante.fkCliente)
+            OR
+            (solicitante.cargo = 'Funcionario' AND e.idEmpresa = solicitante.fkEmpresa)
+        )
+        WHERE solicitante.idUsuario = ?
+        ORDER BY e.nomeFantasia;
+    `;
+
+    return database.executar(instrucaoSql, [idSolicitante]);
+}
+
 function cadastrar(idSolicitante, login, senha, fkEmpresa) {
     var instrucaoSql = `
         INSERT INTO usuario (login, senha, cargo, fkCliente, fkEmpresa)
@@ -84,6 +100,7 @@ WHERE alvo.idUsuario = ?
 module.exports = {
     listarVisiveis,
     listarEmpresas,
+    listarEmpresasPermitidas,
     cadastrar,
     editar,
     excluir

@@ -56,7 +56,7 @@ async function carregarEmpresas() {
   }
 
   try {
-    let resposta = await fetch(`/usuarioInterno/empresas/${idCliente}?idEmpresa=${sessionStorage.FK_EMPRESA}`);
+    let resposta = await fetch(`/usuarioInterno/empresas`, { headers: { 'Authorization': `Bearer ${sessionStorage.TOKEN_USUARIO || ''}` } });
     if (!resposta.ok) {
       throw new Error('Erro ao listar empresas');
     }

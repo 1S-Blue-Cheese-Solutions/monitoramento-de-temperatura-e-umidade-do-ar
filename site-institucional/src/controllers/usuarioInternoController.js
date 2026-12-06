@@ -47,6 +47,22 @@ function listarEmpresas(req, res) {
         });
 }
 
+async function listarEmpresasPermitidas(req, res) {
+    var idSolicitante = sessaoUsuario.identificarUsuario(req);
+
+    if (!idSolicitante) {
+        return res.status(401).send("Entre novamente para consultar as empresas.");
+    }
+
+    try {
+        var empresas = await usuarioInternoModel.listarEmpresasPermitidas(idSolicitante);
+        return res.status(200).json(empresas);
+    } catch (erro) {
+        console.log("Houve um erro ao listar as empresas:", erro.code);
+        return res.status(500).send("Erro ao listar as empresas.");
+    }
+}
+
 async function cadastrar(req, res) {
     var idSolicitante = sessaoUsuario.identificarUsuario(req);
 
@@ -157,6 +173,7 @@ async function excluir(req, res) {
 module.exports = {
     listarVisiveis,
     listarEmpresas,
+    listarEmpresasPermitidas,
     cadastrar,
     editar,
     excluir
