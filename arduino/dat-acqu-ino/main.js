@@ -75,14 +75,19 @@ const serial = async (
             return;
         }
 
-        const ACRESCIMO_SALA_2_UMIDADE = sensorAnalogicoUmidade + 40;
-        const ACRESCIMO_SALA_2_TEMPERATURA = sensorAnalogicoTemp + 10;
+        // Câmaras 2 e 3: partem da leitura real e aplicam um ajuste fixo para ficar na faixa ideal
+        // (a sala onde o sensor fica está em temperatura ambiente, longe da faixa de maturação).
+        // A câmara 1 continua com a leitura real, para mostrar os dados fora da faixa e os alertas.
+        const SALA_2_TEMPERATURA = Number((sensorAnalogicoTemp - 14).toFixed(1));
+        const SALA_2_UMIDADE = Number((sensorAnalogicoUmidade + 32).toFixed(1));
+        const SALA_3_TEMPERATURA = Number((sensorAnalogicoTemp - 12).toFixed(1));
+        const SALA_3_UMIDADE = Number((sensorAnalogicoUmidade + 35).toFixed(1));
 
         // armazena os valores dos sensores nos arrays correspondentes
         valoresSensorUmidade.push(sensorAnalogicoUmidade);
         valoresSensorTemp.push(sensorAnalogicoTemp);
-        valoresSala2Umidade.push(ACRESCIMO_SALA_2_UMIDADE);
-        valoresSala2Temperatura.push(ACRESCIMO_SALA_2_TEMPERATURA);
+        valoresSala2Umidade.push(SALA_2_UMIDADE);
+        valoresSala2Temperatura.push(SALA_2_TEMPERATURA);
 
         // insere os dados no banco de dados (se habilitado)
         if (HABILITAR_OPERACAO_INSERIR && Date.now() - ultimaInsercao >= INTERVALO_INSERCAO_MS) {
@@ -94,15 +99,19 @@ const serial = async (
             );
             console.log("Valores da Câmara 1: ", sensorAnalogicoUmidade + ", " + sensorAnalogicoTemp);
 
-            const segundos = Date.now() / 1000;
+            await poolBancoDados.execute(
+                'INSERT INTO leituraSensor (sensorUmidade, sensorTemperatura, fkSensorAmbiente, fkAmbienteProcesso, fkSensor) VALUES (?, ?, 2, 2, 1)',
+                [SALA_2_UMIDADE, SALA_2_TEMPERATURA]
+            );
+            console.log("Valores da Câmara 2: ", SALA_2_UMIDADE + ", " + SALA_2_TEMPERATURA);
 
-            const SALA_3_UMIDADE = (90 + 3 * Math.sin(2 * Math.PI * segundos / 28800 + 1) + (Math.random() - 0.5) * 0.6).toFixed(1);
-            const SALA_3_TEMPERATURA = (10 + 1.2 * Math.sin(2 * Math.PI * segundos / 21600) + (Math.random() - 0.5) * 0.3).toFixed(1);
             await poolBancoDados.execute(
                 'INSERT INTO leituraSensor (sensorUmidade, sensorTemperatura, fkSensorAmbiente, fkAmbienteProcesso, fkSensor) VALUES (?, ?, 3, 3, 1)',
                 [SALA_3_UMIDADE, SALA_3_TEMPERATURA]
             );
             console.log("Valores da Câmara 3: ", SALA_3_UMIDADE + ", " + SALA_3_TEMPERATURA);
+
+            const segundos = Date.now() / 1000;
 
             const SALA_4_UMIDADE = (91.5 - 1.5 * Math.sin(2 * Math.PI * segundos / 2400) + (Math.random() - 0.5) * 0.6).toFixed(1);
             const SALA_4_TEMPERATURA = (9.8 + 0.7 * Math.sin(2 * Math.PI * segundos / 2400) + (Math.random() - 0.5) * 0.2).toFixed(1);
