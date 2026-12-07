@@ -10,16 +10,6 @@ var EMPRESA_VISIVEL = `(
     OR (solicitante.cargo = 'Funcionario' AND e.idEmpresa = solicitante.fkEmpresa)
 )`;
 
-function empresaVisivel(idUsuario, idEmpresa) {
-    var instrucaoSql = `
-        SELECT e.idEmpresa
-        FROM usuario AS solicitante
-        JOIN empresa AS e ON e.idEmpresa = ?
-        WHERE solicitante.idUsuario = ? AND ${EMPRESA_VISIVEL};
-    `;
-    return database.executar(instrucaoSql, [idEmpresa, idUsuario]);
-}
-
 function ambienteVisivel(idUsuario, idAmbiente) {
     var instrucaoSql = `
         SELECT a.idAmbienteProcesso
@@ -32,4 +22,4 @@ function ambienteVisivel(idUsuario, idAmbiente) {
     return database.executar(instrucaoSql, [idAmbiente, idUsuario]);
 }
 
-module.exports = { EMPRESA_VISIVEL, empresaVisivel, ambienteVisivel };
+module.exports = { EMPRESA_VISIVEL, ambienteVisivel };
