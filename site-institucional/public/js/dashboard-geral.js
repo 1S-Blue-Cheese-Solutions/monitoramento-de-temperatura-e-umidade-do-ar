@@ -65,6 +65,9 @@ let dadosCarregados = !sessionStorage.FK_CLIENTE;
 
 // ===== Dados da API =====
 
+// token do login: o back-end usa para saber quem está logado e o que ele pode ver/alterar
+const cabecalhoSessao = { 'Authorization': `Bearer ${sessionStorage.TOKEN_USUARIO || ''}` };
+
 function mostrarCarregando() {
   span_local.textContent = 'Carregando...';
   select_empresa.innerHTML = '';
@@ -79,7 +82,7 @@ function mostrarCarregando() {
 
 // Preenche o select com as empresas do cliente e carrega a empresa atual de quem está logado
 function carregarEmpresas() {
-  fetch(`/usuarioInterno/empresas/${sessionStorage.FK_CLIENTE}?idEmpresa=${sessionStorage.FK_EMPRESA}`)
+  fetch('/usuarioInterno/empresasVisiveis', { headers: cabecalhoSessao })
     .then(function (resposta) {
       if (resposta.status == 204 || !resposta.ok) {
         return [];
@@ -106,7 +109,7 @@ function carregarEmpresas() {
 function carregarDashboard() {
   let idEmpresa = select_empresa.value || sessionStorage.FK_EMPRESA;
 
-  fetch(`/dashboardGeral/camaras/${idEmpresa}`)
+  fetch(`/dashboardGeral/camaras/${idEmpresa}`, { headers: cabecalhoSessao })
     .then(function (resposta) {
       if (!resposta.ok) {
         throw new Error("Erro ao buscar os dados da dashboard geral!");
@@ -500,7 +503,7 @@ function buscarAlertaUltimasLeituras() {
     return;
   }
 
-  fetch(`/especifica/alertaUltimasLeituras/${sessionStorage.FK_CLIENTE}/${sessionStorage.FK_EMPRESA}`, { cache: 'no-store' })
+  fetch('/especifica/alertaUltimasLeituras', { cache: 'no-store', headers: cabecalhoSessao })
     .then(function (resposta) {
       if (resposta.status == 204) {
         alertasDoBanco = { camaras: {}, sensores: {} };

@@ -2,9 +2,30 @@ var express = require("express");
 var router = express.Router();
 
 var especificaController = require("../controllers/especificaController");
+var permissaoModel = require("../models/permissaoModel");
+var { exigirSessao } = require("../sessaoUsuario");
 
-// Filtros: câmaras (ambienteProcesso) e sensores (sensorAmbiente) do cliente/empresa logado
-router.get("/filtros/:fkCliente/:fkEmpresa", function (req, res) {
+// Todas as rotas usam o login (token) para saber quem é o usuário e o que ele pode ver
+router.use(exigirSessao);
+
+// Rotas com sensor e ambiente na URL: só seguem se o ambiente for de uma empresa que o usuário pode ver
+router.use("/:rota/:fkSensorAmbiente/:fkAmbienteProcesso", function (req, res, next) {
+    permissaoModel.ambienteVisivel(req.idUsuario, req.params.fkAmbienteProcesso)
+        .then(function (permitido) {
+            if (permitido.length == 0) {
+                return res.status(403).send("Você não tem acesso a este ambiente.");
+            }
+            next();
+        })
+        .catch(function (erro) {
+            console.log(erro);
+            res.status(500).json(erro.sqlMessage);
+        });
+});
+
+// Filtros: câmaras (ambienteProcesso) e sensores (sensorAmbiente) que o usuário logado pode ver
+// (o Funcionario só vê as da empresa dele)
+router.get("/filtros", function (req, res) {
     especificaController.filtros(req, res);
 });
 
@@ -17,7 +38,7 @@ router.get("/leituraAtual/:fkSensorAmbiente/:fkAmbienteProcesso", function (req,
     especificaController.leituraAtual(req, res);
 });
 
-router.get("/alertaUltimasLeituras/:fkCliente/:fkEmpresa", function (req, res) {
+router.get("/alertaUltimasLeituras", function (req, res) {
     especificaController.alertaUltimasLeituras(req, res);
 });
 

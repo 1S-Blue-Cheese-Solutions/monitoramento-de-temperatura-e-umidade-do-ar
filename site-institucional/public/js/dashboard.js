@@ -262,13 +262,16 @@ function limparKpiDesvio(nome, mensagem) {
 
 // ===== Busca na API =====
 
+// token do login: o back-end usa para saber quem está logado e o que ele pode ver/alterar
+const cabecalhoSessao = { 'Authorization': `Bearer ${sessionStorage.TOKEN_USUARIO || ''}` };
+
 // Conta as buscas para ignorar respostas antigas quando o filtro muda rápido
 let buscaDashboard = 0;
 
 // Busca uma rota da dashboard específica.
 // Resolve com a lista (vazia no 204) ou com null se o filtro já mudou (resposta antiga).
 function buscarDados(rota, busca) {
-  return fetch(rota, { cache: 'no-store' }).then(function (resposta) {
+  return fetch(rota, { cache: 'no-store', headers: cabecalhoSessao }).then(function (resposta) {
     if (busca != buscaDashboard) {
       return null;                         // o filtro mudou, essa resposta não vale mais
     }
@@ -712,7 +715,7 @@ function buscarLeituraAtual() {
     return;
   }
 
-  fetch(`/especifica/leituraAtual/${sensor}/${camara}`, { cache: 'no-store' })
+  fetch(`/especifica/leituraAtual/${sensor}/${camara}`, { cache: 'no-store', headers: cabecalhoSessao })
     .then(function (resposta) {
       if (sensor != select_sensor.value || camara != select_camara.value) {
         return;
@@ -797,7 +800,7 @@ function carregarFiltros(camaraDaUrl, sensorDaUrl) {
     return;
   }
 
-  fetch(`/especifica/filtros/${sessionStorage.FK_CLIENTE}/${sessionStorage.FK_EMPRESA}`)
+  fetch('/especifica/filtros', { headers: cabecalhoSessao })
     .then(function (resposta) {
       if (resposta.status == 204) {
         return [];

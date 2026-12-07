@@ -1,4 +1,5 @@
 var dashboardGeralModel = require("../models/dashboardGeralModel");
+var permissaoModel = require("../models/permissaoModel");
 
 function idInvalido(res, id, nome) {
   if (id == undefined || id == "undefined") {
@@ -85,13 +86,24 @@ function listarCamaras(req, res) {
   var idEmpresa = req.params.idEmpresa;
   if (idInvalido(res, idEmpresa, "idEmpresa")) return;
 
-  Promise.all([
-    dashboardGeralModel.buscarLocal(idEmpresa),
-    dashboardGeralModel.listarCamaras(idEmpresa),
-    dashboardGeralModel.listarSensores(idEmpresa),
-    dashboardGeralModel.tempoForaPorSensor(idEmpresa)
-  ])
-    .then(function ([local, camaras, sensores, tempoFora]) {
+  // o Funcionario só vê a empresa dele; o Dono, as do cliente dele
+  permissaoModel.empresaVisivel(req.idUsuario, idEmpresa)
+    .then(function (permitida) {
+      if (permitida.length == 0) {
+        res.status(403).send("Você não tem acesso a esta empresa.");
+        return null;
+      }
+      return Promise.all([
+        dashboardGeralModel.buscarLocal(idEmpresa),
+        dashboardGeralModel.listarCamaras(idEmpresa),
+        dashboardGeralModel.listarSensores(idEmpresa),
+        dashboardGeralModel.tempoForaPorSensor(idEmpresa)
+      ]);
+    })
+    .then(function (dados) {
+      if (!dados) return; // já respondeu 403
+      var [local, camaras, sensores, tempoFora] = dados;
+
       if (local.length == 0) {
         return res.status(404).send("Empresa não encontrada!");
       }

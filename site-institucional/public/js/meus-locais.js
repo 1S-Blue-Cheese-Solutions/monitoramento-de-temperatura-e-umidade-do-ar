@@ -11,6 +11,13 @@ const camposAmbiente = [
   ['temp_min', 'temperaturaMin'], ['temp_max', 'temperaturaMax'], ['umid_min', 'umidadeMin'], ['umid_max', 'umidadeMax'],
 ];
 
+// token do login: o back-end usa para saber quem está logado e o que ele pode ver/alterar
+const cabecalhoSessao = { 'Authorization': `Bearer ${sessionStorage.TOKEN_USUARIO || ''}` };
+
+// Funcionario só mexe em ambientes; criar/editar empresa e endereço é só do Dono
+// (o back-end confere o cargo pelo token, aqui só esconde os botões)
+const ehDono = sessionStorage.CARGO_USUARIO === 'Dono';
+
 // Pop-up de ambientes: cadastrando (false) ou editando um que já existe (true)
 let editandoAmbientes = false;
 let ambienteEditando = null;
@@ -27,7 +34,7 @@ function fecharPopups() {
 function enviar(rota, metodo, corpo) {
   return fetch(rota, {
     method: metodo,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...cabecalhoSessao },
     body: JSON.stringify(corpo),
   }).then(function (resposta) {
     if (!resposta.ok) {
@@ -46,7 +53,8 @@ function startMeusLocais() {
     return;
   }
 
-  fetch(`/locais/listar/${sessionStorage.FK_CLIENTE}?idEmpresa=${sessionStorage.FK_EMPRESA}`)
+  esconderBotoesDoDono();
+  fetch('/locais/listar', { headers: cabecalhoSessao })
     .then(function (resposta) {
       if (!resposta.ok) {
         throw new Error("Erro ao buscar locais!");
@@ -102,10 +110,10 @@ function mostrarLocais() {
           <h2>${l.nomeFantasia}</h2>
           <p>CNPJ ${formatarCnpj(l.cnpj)}</p>
         </div>
-        <div>
+        ${!ehDono ? '' : `<div>
           <button class="btn-link" onclick="abrirEditarEmpresa(${idEmpresa})">Editar empresa</button>
           <button class="btn-branco" onclick="abrirNovoEndereco(${idEmpresa})">+ Novo endereço</button>
-        </div>
+        </div>`}
       </div>
     `;
 
@@ -134,9 +142,9 @@ function mostrarLocais() {
               <h3>${en.logradouro}, ${en.numero}</h3>
               <p>${en.cidade} - ${en.estado}</p>
             </div>
-            <div>
+            ${!ehDono ? '' : `<div>
               <button class="btn-link" onclick="abrirEditarEndereco(${idEndereco})">Editar</button>
-            </div>
+            </div>`}
           </div>
           ${ambientes.length == 0 ? '' : `
           <div class="ambientes-header">
@@ -153,6 +161,11 @@ function mostrarLocais() {
       <div class="enderecos">${cards}</div>
     `;
   }).join('');
+}
+
+// Esconde o "+ Nova empresa" de quem não é Dono
+function esconderBotoesDoDono() {
+  document.querySelector('.locais-header .btn-azul').hidden = !ehDono;
 }
 
 function buscarLocal(idEmpresa) {
@@ -333,11 +346,10 @@ function salvarNovaEmpresa() {
 function cadastrarEmpresaComEndereco(endereco) {
   fetch('/locais/cadastrarEmpresa', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...cabecalhoSessao },
     body: JSON.stringify({
       nomeFantasia: empresaNova.nomeFantasia,
       cnpj: empresaNova.cnpj,
-      fkCliente: sessionStorage.FK_CLIENTE,
       endereco: endereco
     })
   }).then(function (resposta) {
@@ -427,7 +439,7 @@ function proximo() {
 function cadastrarEnderecoDaEmpresa(endereco) {
   fetch(`/locais/cadastrarEndereco/${localEditando.idEmpresa}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...cabecalhoSessao },
     body: JSON.stringify(endereco)
   }).then(function (resposta) {
     if (resposta.ok) {

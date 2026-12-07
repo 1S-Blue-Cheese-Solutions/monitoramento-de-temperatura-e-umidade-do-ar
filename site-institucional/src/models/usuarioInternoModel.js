@@ -1,4 +1,5 @@
 var database = require("../database/config");
+var { EMPRESA_VISIVEL } = require("./permissaoModel");
 
 function listarVisiveis(idSolicitante) {
     var instrucaoSql = `
@@ -25,15 +26,16 @@ function listarVisiveis(idSolicitante) {
     return database.executar(instrucaoSql, [idSolicitante]);
 }
 
-function listarEmpresas(idCliente, idEmpresaAtual) {
+// Dono: empresas do cliente dele (e a empresa atual); Funcionario: só a empresa dele
+function listarEmpresas(idSolicitante) {
     var instrucaoSql = `
-        SELECT idEmpresa, nomeFantasia
-        FROM empresa
-        WHERE fkCliente = ? OR idEmpresa = ?
-        ORDER BY nomeFantasia;
+        SELECT e.idEmpresa, e.nomeFantasia
+        FROM usuario AS solicitante
+        JOIN empresa AS e ON ${EMPRESA_VISIVEL}
+        WHERE solicitante.idUsuario = ?
+        ORDER BY e.nomeFantasia;
     `;
-    console.log("Executando a instrução SQL: \n" + instrucaoSql);
-    return database.executar(instrucaoSql, [idCliente, idEmpresaAtual]);
+    return database.executar(instrucaoSql, [idSolicitante]);
 }
 
 function listarEmpresasPermitidas(idSolicitante) {

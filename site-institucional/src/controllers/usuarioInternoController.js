@@ -22,18 +22,15 @@ async function listarVisiveis(req, res) {
     }
 }
 
+// Dono: empresas do cliente dele; Funcionario: só a empresa dele
 function listarEmpresas(req, res) {
-    var idCliente = req.params.idCliente;
+    var idSolicitante = sessaoUsuario.identificarUsuario(req);
 
-    if (idCliente == undefined || idCliente == "undefined") {
-        res.status(400).send("O id do cliente está indefinido!");
-        return;
+    if (!idSolicitante) {
+        return res.status(401).send("Entre novamente para consultar as empresas.");
     }
 
-    // empresa atual de quem está logado (vem como ?idEmpresa=); 0 quando não vier
-    var idEmpresaAtual = Number(req.query.idEmpresa) || 0;
-
-    usuarioInternoModel.listarEmpresas(idCliente, idEmpresaAtual)
+    usuarioInternoModel.listarEmpresas(idSolicitante)
         .then(function (resultado) {
             if (resultado.length > 0) {
                 res.status(200).json(resultado);

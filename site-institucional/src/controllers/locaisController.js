@@ -12,6 +12,21 @@ function responder(res, promessa) {
     });
 }
 
+// Como responder, mas devolve 403 quando o usuário não pode mexer nesse registro (nenhuma linha afetada)
+function responderAlteracao(res, promessa) {
+  promessa
+    .then(function (resultado) {
+      if (resultado.affectedRows === 0) {
+        return res.status(403).send("Você não tem permissão para alterar este registro.");
+      }
+      res.json(resultado);
+    })
+    .catch(function (erro) {
+      console.log(erro);
+      res.status(500).json(erro.sqlMessage);
+    });
+}
+
 // Responde 400 e retorna true quando o id da rota não veio
 function idInvalido(res, id, nome) {
   if (id == undefined || id == "undefined") {
@@ -21,22 +36,16 @@ function idInvalido(res, id, nome) {
   return false;
 }
 
+// req.idUsuario vem do token do login (middleware exigirSessao nas rotas);
+// o cargo e a empresa dele são buscados no banco
 function listar(req, res) {
-  var idCliente = req.params.idCliente;
-  if (idInvalido(res, idCliente, "idCliente")) return;
-
-  // empresa atual de quem está logado (vem como ?idEmpresa=); 0 quando não vier
-  var idEmpresaAtual = Number(req.query.idEmpresa) || 0;
-
-  responder(res, locaisModel.listar(idCliente, idEmpresaAtual));
+  responder(res, locaisModel.listar(req.idUsuario));
 }
 
 // Cria a empresa junto com o endereço (o endereço é obrigatório para ela aparecer na tela)
 function cadastrarEmpresa(req, res) {
   var e = req.body;
   var en = e.endereco || {};
-
-  if (idInvalido(res, e.fkCliente, "fkCliente")) return;
 
   if (!e.nomeFantasia) {
     return res.status(400).send("Preencha o nome fantasia!");
@@ -48,8 +57,11 @@ function cadastrarEmpresa(req, res) {
     return res.status(400).send("Endereço incompleto!");
   }
 
-  locaisModel.cadastrarEmpresa(e.fkCliente, e, en)
+  locaisModel.cadastrarEmpresa(req.idUsuario, e, en)
     .then(function (resultado) {
+      if (!resultado) {
+        return res.status(403).send("Só o dono pode cadastrar empresas.");
+      }
       res.status(201).json(resultado);
     })
     .catch(function (erro) {
@@ -65,36 +77,31 @@ function cadastrarEmpresa(req, res) {
 function editarEmpresa(req, res) {
   var idEmpresa = req.params.idEmpresa;
   if (idInvalido(res, idEmpresa, "idEmpresa")) return;
-
-  responder(res, locaisModel.editarEmpresa(idEmpresa, req.body));
+  responderAlteracao(res, locaisModel.editarEmpresa(req.idUsuario, idEmpresa, req.body));
 }
 
 function cadastrarEndereco(req, res) {
   var idEmpresa = req.params.idEmpresa;
   if (idInvalido(res, idEmpresa, "idEmpresa")) return;
-
-  responder(res, locaisModel.cadastrarEndereco(idEmpresa, req.body));
+  responderAlteracao(res, locaisModel.cadastrarEndereco(req.idUsuario, idEmpresa, req.body));
 }
 
 function editarEndereco(req, res) {
   var idEndereco = req.params.idEndereco;
   if (idInvalido(res, idEndereco, "idEndereco")) return;
-
-  responder(res, locaisModel.editarEndereco(idEndereco, req.body));
+  responderAlteracao(res, locaisModel.editarEndereco(req.idUsuario, idEndereco, req.body));
 }
 
 function cadastrarAmbiente(req, res) {
   var idEndereco = req.params.idEndereco;
   if (idInvalido(res, idEndereco, "idEndereco")) return;
-
-  responder(res, locaisModel.cadastrarAmbiente(idEndereco, req.body));
+  responderAlteracao(res, locaisModel.cadastrarAmbiente(req.idUsuario, idEndereco, req.body));
 }
 
 function editarAmbiente(req, res) {
   var idAmbiente = req.params.idAmbiente;
   if (idInvalido(res, idAmbiente, "idAmbiente")) return;
-
-  responder(res, locaisModel.editarAmbiente(idAmbiente, req.body));
+  responderAlteracao(res, locaisModel.editarAmbiente(req.idUsuario, idAmbiente, req.body));
 }
 
 module.exports = {

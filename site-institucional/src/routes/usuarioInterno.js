@@ -5,9 +5,8 @@ var usuarioInternoController = require("../controllers/usuarioInternoController"
 
 router.get("/listar", usuarioInternoController.listarVisiveis);
 
-router.get("/empresas/:idCliente", function (req, res) {
-    usuarioInternoController.listarEmpresas(req, res);
-});
+// empresas que o usuário logado pode ver (select da dashboard geral)
+router.get("/empresasVisiveis", usuarioInternoController.listarEmpresas);
 
 router.get("/empresas", usuarioInternoController.listarEmpresasPermitidas);
 

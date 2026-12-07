@@ -25,4 +25,16 @@ function identificarUsuario(req) {
     return crypto.timingSafeEqual(assinatura, assinaturaEsperada) ? Number(sessao[1]) : null;
 }
 
-module.exports = { criarSessao, identificarUsuario };
+// Middleware: só deixa a rota seguir com login válido e guarda o id em req.idUsuario
+function exigirSessao(req, res, next) {
+    var idUsuario = identificarUsuario(req);
+
+    if (!idUsuario) {
+        return res.status(401).send("Entre novamente para continuar.");
+    }
+
+    req.idUsuario = idUsuario;
+    next();
+}
+
+module.exports = { criarSessao, identificarUsuario, exigirSessao };

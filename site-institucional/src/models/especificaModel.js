@@ -1,23 +1,26 @@
 var database = require("../database/config")
+var { EMPRESA_VISIVEL } = require("./permissaoModel");
 
 // Filtros - uma linha por sensor ativo de cada câmara (mesmo critério do "Meus locais")
 // Câmara sem sensor ativo vem com idSensorAmbiente null. Traz a faixa ideal para os cards atuais.
+// Dono: câmaras das empresas do cliente dele; Funcionario: só as da empresa dele
 
-function filtros(fkCliente, fkEmpresa) {
+function filtros(idUsuario) {
     var instrucaoSql = `
     select a.idAmbienteProcesso, a.nomePrincipal, a.nomeAuxiliar,
         a.temperaturaMin, a.temperaturaMax, a.umidadeMin, a.umidadeMax,
         s.idSensorAmbiente
-    from empresa as e
+    from usuario as solicitante
+        join empresa as e on ${EMPRESA_VISIVEL}
         join endereco as en on en.fkEmpresa = e.idEmpresa
         join ambienteProcesso as a on a.fkEndereco = en.idEndereco
         left join sensorAmbiente as s on s.fkAmbienteProcesso = a.idAmbienteProcesso
             and s.dtRemocao is null
-    where e.fkCliente = ${fkCliente} or e.idEmpresa = ${fkEmpresa}
+    where solicitante.idUsuario = ?
     order by a.idAmbienteProcesso, s.idSensorAmbiente;`
 
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
-    return database.executar(instrucaoSql);
+    return database.executar(instrucaoSql, [idUsuario]);
 }
 
 // Kpi 1 - temperatura atual
@@ -370,7 +373,7 @@ function leituraAtual(fkSensorAmbiente, fkAmbienteProcesso) {
     return database.executar(instrucaoSql);
 }
 
-function alertaUltimasLeituras(fkCliente, fkEmpresa) {
+function alertaUltimasLeituras(idUsuario) {
     var instrucaoSql = `
     select idAmbienteProcesso, idSensorAmbiente,
         max(fora) as 'ForaDaFaixa',
@@ -385,13 +388,14 @@ function alertaUltimasLeituras(fkCliente, fkEmpresa) {
             join ambienteProcesso as a on l.fkAmbienteProcesso = a.idAmbienteProcesso
             join endereco as en on a.fkEndereco = en.idEndereco
             join empresa as e on en.fkEmpresa = e.idEmpresa
-        where e.fkCliente = ${fkCliente} or e.idEmpresa = ${fkEmpresa}
+            join usuario as solicitante on solicitante.idUsuario = ?
+        where ${EMPRESA_VISIVEL}
     ) as ultimas
     where posicao <= 3
     group by idAmbienteProcesso, idSensorAmbiente;`
 
     console.log("Executando a instrução SQL: \n" + instrucaoSql);
-    return database.executar(instrucaoSql);
+    return database.executar(instrucaoSql, [idUsuario]);
 }
 
 module.exports = {
