@@ -79,9 +79,9 @@ const serial = async (
         // (a sala onde o sensor fica está em temperatura ambiente, longe da faixa de maturação).
         // A câmara 1 continua com a leitura real, para mostrar os dados fora da faixa e os alertas.
         const SALA_2_TEMPERATURA = Number((sensorAnalogicoTemp - 14).toFixed(1));
-        const SALA_2_UMIDADE = Number((sensorAnalogicoUmidade + 32).toFixed(1));
+        const SALA_2_UMIDADE = Number((sensorAnalogicoUmidade + 32).toFixed(1)) > 100 ? 100: Number((sensorAnalogicoUmidade + 32).toFixed(1));
         const SALA_3_TEMPERATURA = Number((sensorAnalogicoTemp - 12).toFixed(1));
-        const SALA_3_UMIDADE = Number((sensorAnalogicoUmidade + 35).toFixed(1));
+        const SALA_3_UMIDADE = Number((sensorAnalogicoUmidade + 35).toFixed(1)) > 100 ? 100: Number((sensorAnalogicoUmidade + 35).toFixed(1));
 
         // armazena os valores dos sensores nos arrays correspondentes
         valoresSensorUmidade.push(sensorAnalogicoUmidade);
