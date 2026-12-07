@@ -110,16 +110,6 @@ const serial = async (
                 [SALA_3_UMIDADE, SALA_3_TEMPERATURA]
             );
             console.log("Valores da Câmara 3: ", SALA_3_UMIDADE + ", " + SALA_3_TEMPERATURA);
-
-            const segundos = Date.now() / 1000;
-
-            const SALA_4_UMIDADE = (91.5 - 1.5 * Math.sin(2 * Math.PI * segundos / 2400) + (Math.random() - 0.5) * 0.6).toFixed(1);
-            const SALA_4_TEMPERATURA = (9.8 + 0.7 * Math.sin(2 * Math.PI * segundos / 2400) + (Math.random() - 0.5) * 0.2).toFixed(1);
-            await poolBancoDados.execute(
-                'INSERT INTO leituraSensor (sensorUmidade, sensorTemperatura, fkSensorAmbiente, fkAmbienteProcesso, fkSensor) VALUES (?, ?, 4, 4, 1)',
-                [SALA_4_UMIDADE, SALA_4_TEMPERATURA]
-            );
-            console.log("Valores da Câmara 4: ", SALA_4_UMIDADE + ", " + SALA_4_TEMPERATURA);
         }
 
     });
