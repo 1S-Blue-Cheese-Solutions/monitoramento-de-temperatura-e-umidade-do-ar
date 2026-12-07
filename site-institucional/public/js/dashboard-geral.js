@@ -106,10 +106,19 @@ function carregarEmpresas() {
 function carregarDashboard() {
   let idEmpresa = select_empresa.value || sessionStorage.FK_EMPRESA;
 
-  fetch(`/dashboardGeral/camaras/${idEmpresa}`)
+  fetch(`/dashboardGeral/camaras/${idEmpresa}`, {
+    cache: 'no-store',
+    headers: { 'Authorization': `Bearer ${sessionStorage.TOKEN_USUARIO || ''}` }
+  })
     .then(function (resposta) {
+      if (resposta.status == 401) {
+        throw new Error('Sua sessão expirou. Entre novamente para ver a dashboard.');
+      }
+      if (resposta.status == 403) {
+        throw new Error('Você não tem acesso a essa empresa.');
+      }
       if (!resposta.ok) {
-        throw new Error("Erro ao buscar os dados da dashboard geral!");
+        throw new Error('Erro ao carregar as câmaras.');
       }
       return resposta.json();
     })
@@ -126,7 +135,7 @@ function carregarDashboard() {
       console.log(`#ERRO: ${erro}`);
       if (!dadosCarregados) {
         span_local.textContent = '';
-        tbody_camaras.innerHTML = '<tr><td colspan="7">Erro ao carregar as câmaras.</td></tr>';
+        tbody_camaras.innerHTML = `<tr><td colspan="7">${erro.message}</td></tr>`;
       }
     });
 }
@@ -181,12 +190,18 @@ function valorDuracao(minutos) {
   }
 }
 
+// Sensores que estão enviando dados agora (os parados não dizem como a câmara está)
+function sensoresAtivos(camara) {
+  return camara.sensores.filter(sensorEnviandoDados);
+}
+
+// A câmara está fora se QUALQUER sensor ativo estiver fora; a média esconderia um sensor fora
 function temperaturaFora(camara) {
-  return camara.temperatura < camara.temperaturaMinima || camara.temperatura > camara.temperaturaMaxima;
+  return sensoresAtivos(camara).some(function (sensor) { return sensorTemperaturaFora(camara, sensor); });
 }
 
 function umidadeFora(camara) {
-  return camara.umidade < camara.umidadeMinima || camara.umidade > camara.umidadeMaxima;
+  return sensoresAtivos(camara).some(function (sensor) { return sensorUmidadeFora(camara, sensor); });
 }
 
 function estaFora(camara) {
@@ -203,25 +218,26 @@ function sensorEnviandoDados(sensor) {
 }
 
 function sensorTemperaturaFora(camara, sensor) {
-  return sensor.temperatura < camara.temperaturaMinima || sensor.temperatura > camara.temperaturaMaxima;
+  return sensor.temperatura != null && (sensor.temperatura < camara.temperaturaMinima || sensor.temperatura > camara.temperaturaMaxima);
 }
 
 function sensorUmidadeFora(camara, sensor) {
-  return sensor.umidade < camara.umidadeMinima || sensor.umidade > camara.umidadeMaxima;
+  return sensor.umidade != null && (sensor.umidade < camara.umidadeMinima || sensor.umidade > camara.umidadeMaxima);
 }
 
 function sensorEstaFora(camara, sensor) {
   return sensorTemperaturaFora(camara, sensor) || sensorUmidadeFora(camara, sensor);
 }
 
-// "Temperatura acima do ideal"
+// "Temperatura acima do ideal", olhando cada sensor ativo
 function motivoFora(camara) {
+  let ativos = sensoresAtivos(camara);
   let partes = [];
 
-  if (camara.temperatura > camara.temperaturaMaxima) partes.push('Temperatura acima do ideal');
-  if (camara.temperatura < camara.temperaturaMinima) partes.push('Temperatura abaixo do ideal');
-  if (camara.umidade > camara.umidadeMaxima) partes.push('Umidade acima do ideal');
-  if (camara.umidade < camara.umidadeMinima) partes.push('Umidade abaixo do ideal');
+  if (ativos.some(function (s) { return s.temperatura > camara.temperaturaMaxima; })) partes.push('Temperatura acima do ideal');
+  if (ativos.some(function (s) { return s.temperatura < camara.temperaturaMinima; })) partes.push('Temperatura abaixo do ideal');
+  if (ativos.some(function (s) { return s.umidade > camara.umidadeMaxima; })) partes.push('Umidade acima do ideal');
+  if (ativos.some(function (s) { return s.umidade < camara.umidadeMinima; })) partes.push('Umidade abaixo do ideal');
 
   return partes.join(' e ');
 }
@@ -318,7 +334,7 @@ function montarSensor(camara, sensor) {
   let classeTemperatura = ativo && sensorTemperaturaFora(camara, sensor) ? 'geral-valor-fora' : '';
   let classeUmidade = ativo && sensorUmidadeFora(camara, sensor) ? 'geral-valor-fora' : '';
 
-  let classeAlerta = sensorEstaForaDaFaixa(camara, sensor) ? 'geral-sensor-alerta' : '';
+  let classeAlerta = ativo && sensorEstaFora(camara, sensor) ? 'geral-sensor-alerta' : '';
 
   return `
     <a class="geral-sensor ${classeAlerta}" href="./dashboard.html?camara=${camara.id}&sensor=${sensor.id}" aria-label="Ver dashboard do ${sensor.nome} da ${camara.nome}">
@@ -338,8 +354,11 @@ function montarSensor(camara, sensor) {
 
 function montarSensores(camara) {
   let itens = '';
-  let sensores = ordenarPorAlerta(camara.sensores, function (sensor) {
-    return ultimaForaFaixaSensor(camara, sensor);
+  // Sensores fora da faixa agora primeiro, quem está fora há mais tempo antes
+  let sensores = camara.sensores.slice().sort(function (a, b) {
+    let foraA = sensorEnviandoDados(a) && sensorEstaFora(camara, a) ? 0 : 1;
+    let foraB = sensorEnviandoDados(b) && sensorEstaFora(camara, b) ? 0 : 1;
+    return foraA - foraB || b.minutosForaAgora - a.minutosForaAgora;
   });
 
   for (let i = 0; i < sensores.length; i++) {
@@ -370,7 +389,8 @@ function montarLinha(camara) {
 
   let classeAlerta = '';
   let seloAlerta = '';
-  if (estaForaDaFaixa(camara)) {
+  // Mesmo critério do card "Fora da faixa ideal agora"
+  if (gravidade(camara) == 0) {
     classeAlerta = 'geral-linha-alerta';
     seloAlerta = '<span class="geral-selo-alerta">! Fora da faixa</span>';
   }
@@ -433,7 +453,6 @@ function atualizarTabela() {
   let ordenadas = camaras.slice().sort(function (a, b) {
     return gravidade(a) - gravidade(b) || b.minutosForaHoje - a.minutosForaHoje;
   });
-  ordenadas = ordenarPorAlerta(ordenadas, ultimaForaFaixaCamara);
   let linhas = '';
 
   for (let i = 0; i < ordenadas.length; i++) {
@@ -455,92 +474,6 @@ function atualizarTabela() {
   abertas.forEach(alternarSensores);
 }
 
-let alertasDoBanco = { camaras: {}, sensores: {} };
-
-function ultimaForaFaixaCamara(camara) {
-  return alertasDoBanco.camaras[camara.id] || null;
-}
-
-function ultimaForaFaixaSensor(camara, sensor) {
-  return alertasDoBanco.sensores[camara.id + '_' + sensor.id] || null;
-}
-
-function estaForaDaFaixa(camara) {
-  return ultimaForaFaixaCamara(camara) != null;
-}
-
-function sensorEstaForaDaFaixa(camara, sensor) {
-  return ultimaForaFaixaSensor(camara, sensor) != null;
-}
-
-function ordenarPorAlerta(lista, ultimaFora) {
-  let emAlerta = [];
-  let normais = [];
-
-  for (let i = 0; i < lista.length; i++) {
-    if (ultimaFora(lista[i]) != null) {
-      emAlerta.push(lista[i]);
-    } else {
-      normais.push(lista[i]);
-    }
-  }
-
-  emAlerta.sort(function (a, b) {
-    let horaA = ultimaFora(a);
-    let horaB = ultimaFora(b);
-    if (horaA == horaB) return 0;
-    return horaA > horaB ? -1 : 1;
-  });
-
-  return emAlerta.concat(normais);
-}
-
-function buscarAlertaUltimasLeituras() {
-  if (!sessionStorage.FK_CLIENTE) {
-    return;
-  }
-
-  fetch(`/especifica/alertaUltimasLeituras/${sessionStorage.FK_CLIENTE}/${sessionStorage.FK_EMPRESA}`, { cache: 'no-store' })
-    .then(function (resposta) {
-      if (resposta.status == 204) {
-        alertasDoBanco = { camaras: {}, sensores: {} };
-        remontarTabelaComAlerta();
-        return;
-      }
-      if (resposta.ok) {
-        resposta.json().then(function (linhas) {
-          alertasDoBanco = { camaras: {}, sensores: {} };
-
-          for (let i = 0; i < linhas.length; i++) {
-            if (Number(linhas[i].ForaDaFaixa) != 1) {
-              continue;
-            }
-            let idCamara = String(linhas[i].idAmbienteProcesso);
-            let hora = linhas[i].UltimaForaFaixa;
-
-            alertasDoBanco.sensores[idCamara + '_' + linhas[i].idSensorAmbiente] = hora;
-            if (!alertasDoBanco.camaras[idCamara] || hora > alertasDoBanco.camaras[idCamara]) {
-              alertasDoBanco.camaras[idCamara] = hora;
-            }
-          }
-          remontarTabelaComAlerta();
-        });
-      } else {
-        console.log('Erro ao buscar o alerta das últimas leituras: ' + resposta.status);
-      }
-    })
-    .catch(function (erro) {
-      console.log(erro);
-    });
-}
-
-function remontarTabelaComAlerta() {
-  if (!dadosCarregados) {
-    return;
-  }
-  atualizarTabela();
-}
-
 // Primeira carga da tela: sem login aparece o exemplo; com login, "Carregando..." até chegarem os dados do banco
 if (sessionStorage.FK_CLIENTE) {
   mostrarCarregando();
@@ -551,4 +484,3 @@ if (sessionStorage.FK_CLIENTE) {
   atualizarCards();
   atualizarTabela();
 }
-buscarAlertaUltimasLeituras();

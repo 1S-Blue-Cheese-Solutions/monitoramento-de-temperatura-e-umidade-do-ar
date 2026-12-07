@@ -1,12 +1,5 @@
 var dashboardGeralModel = require("../models/dashboardGeralModel");
-
-function idInvalido(res, id, nome) {
-  if (id == undefined || id == "undefined") {
-    res.status(400).send(`Seu ${nome} está undefined!`);
-    return true;
-  }
-  return false;
-}
+var sessaoUsuario = require("../sessaoUsuario");
 
 function numero(valor) {
   return valor == null ? null : Number(valor);
@@ -81,32 +74,43 @@ function montarCamaras(camarasBanco, sensoresBanco, tempoForaBanco) {
   return { camaras: camaras, minutosForaOntem: minutosForaOntem };
 }
 
-function listarCamaras(req, res) {
-  var idEmpresa = req.params.idEmpresa;
-  if (idInvalido(res, idEmpresa, "idEmpresa")) return;
+async function listarCamaras(req, res) {
+  var idUsuario = sessaoUsuario.identificarUsuario(req);
+  var idEmpresa = Number(req.params.idEmpresa);
 
-  Promise.all([
-    dashboardGeralModel.buscarLocal(idEmpresa),
-    dashboardGeralModel.listarCamaras(idEmpresa),
-    dashboardGeralModel.listarSensores(idEmpresa),
-    dashboardGeralModel.tempoForaPorSensor(idEmpresa)
-  ])
-    .then(function ([local, camaras, sensores, tempoFora]) {
-      if (local.length == 0) {
-        return res.status(404).send("Empresa não encontrada!");
-      }
+  if (!idUsuario) {
+    return res.status(401).send("Entre novamente para ver a dashboard.");
+  }
+  if (!Number.isSafeInteger(idEmpresa) || idEmpresa <= 0) {
+    return res.status(400).send("Empresa inválida.");
+  }
 
-      var resposta = montarCamaras(camaras, sensores, tempoFora);
-      resposta.local = local[0];
-      resposta.limiteSemDados = dashboardGeralModel.LIMITE_SEM_DADOS;
+  try {
+    var permitida = await dashboardGeralModel.podeVerEmpresa(idUsuario, idEmpresa);
+    if (permitida.length == 0) {
+      return res.status(403).send("Você não tem acesso a essa empresa.");
+    }
 
-      res.status(200).json(resposta);
-    })
-    .catch(function (erro) {
-      console.log(erro);
-      console.log("Houve um erro ao buscar os dados da dashboard geral: ", erro.sqlMessage);
-      res.status(500).json(erro.sqlMessage);
-    });
+    var [local, camaras, sensores, tempoFora] = await Promise.all([
+      dashboardGeralModel.buscarLocal(idEmpresa),
+      dashboardGeralModel.listarCamaras(idEmpresa),
+      dashboardGeralModel.listarSensores(idEmpresa),
+      dashboardGeralModel.tempoForaPorSensor(idEmpresa)
+    ]);
+
+    if (local.length == 0) {
+      return res.status(404).send("Empresa não encontrada!");
+    }
+
+    var resposta = montarCamaras(camaras, sensores, tempoFora);
+    resposta.local = local[0];
+    resposta.limiteSemDados = dashboardGeralModel.LIMITE_SEM_DADOS;
+
+    res.status(200).json(resposta);
+  } catch (erro) {
+    console.log("Houve um erro ao buscar os dados da dashboard geral: ", erro.sqlMessage || erro);
+    res.status(500).send("Erro ao buscar os dados da dashboard geral.");
+  }
 }
 
 module.exports = { listarCamaras };
